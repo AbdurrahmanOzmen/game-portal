@@ -2,7 +2,7 @@ GAMES['2048']={name:'2048',icon:'🔢',sub:'Kaydır ve birleştir',bg:'linear-gr
 opts:[{k:'n',t:'Tahta boyutu',c:[[4,'4×4'],[5,'5×5'],[6,'6×6']]}],
 start(el){el.innerHTML='<div id="grid"></div><div class="row"><button id="un" class="alt">↶ Geri al</button><button id="new">Yeni oyun</button></div>';
 const grid=$('#grid');let N,tiles,score,prev,busy,tm;
-const hud=t=>$('#score').textContent=t||`Skor: ${score}　Rekor: ${Math.max(score,load('rekor_2048',0))}`;
+const hud=t=>{save('devam_2048',[N,score,tiles.map(q=>[q.v,q.r,q.c])]);$('#score').textContent=t||`Skor: ${score}　Rekor: ${Math.max(score,load('rekor_2048',0))}`};
 const paint=t=>{const b=t.el.firstChild,l=Math.log2(t.v);b.textContent=t.v;b.style.background=`hsl(${(52-l*24+360)%360} 85% ${l<3?72:56}%)`;b.style.color=l<3?'#4a3418':'#fff';b.style.fontSize=`${(String(t.v).length>3?28:40)/N}cqw`;t.el.style.transform=`translate(${t.c*100}%,${t.r*100}%)`};
 const make=(v,r,c)=>{const e=document.createElement('div');e.className='t';e.style.width=e.style.height=100/N+'%';e.innerHTML='<b></b>';grid.append(e);const t={v,r,c,el:e};tiles.push(t);paint(t)};
 const at=(r,c)=>tiles.find(t=>t.r==r&&t.c==c);
@@ -19,5 +19,5 @@ if(stuck()){sfx('miss');hud('Oyun bitti: '+score)}else if(merged.some(t=>t.v==20
 let s;grid.onpointerdown=e=>{s=[e.clientX,e.clientY];grid.setPointerCapture(e.pointerId)};
 grid.onpointerup=e=>{if(!s)return;const x=e.clientX-s[0],y=e.clientY-s[1];if(Math.max(Math.abs(x),Math.abs(y))>20)move(Math.abs(x)>Math.abs(y)?(x<0?0:1):(y<0?2:3))};
 const key=e=>{const d=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key);if(d>=0){e.preventDefault();move(d)}};addEventListener('keydown',key);
-$('#un').onclick=()=>{if(prev&&!busy){set(prev[0]);score=prev[1];prev=null;hud()}};$('#new').onclick=reset;GAMES['2048'].onOpt=reset;reset();
+$('#un').onclick=()=>{if(prev&&!busy){set(prev[0]);score=prev[1];prev=null;hud()}};$('#new').onclick=reset;GAMES['2048'].onOpt=reset;const z=load('devam_2048');if(z&&z[0]==cfg.n){[N,score]=z;prev=null;set(z[2]);hud()}else reset();
 return()=>{clearTimeout(tm);removeEventListener('keydown',key)}}};

@@ -7,9 +7,9 @@ const c=el.querySelector('canvas'),x=c.getContext('2d'),R=Math.random;
 let me,cpu,turn,state,t,sw,shot,dive,k,msg,parts,raf,last;
 const sum=a=>a.filter(Boolean).length,rnd=()=>({x:80+R()*240,y:170+R()*115});
 const reset=()=>{me=[];cpu=[];turn=cfg.flow=='gk'?'gk':'sh';next()};
-const next=()=>{t=0;sw=shot=dive=null;parts=[];k={x:200,y:262,a:0,r:0};state=turn=='sh'?'ready':'wait';msg=turn=='sh'?'Kaydırarak şut çek':'Kalecisin, hazır ol';sfx('whistle')};
+const next=()=>{save('devam_penalti',[me,cpu,turn,cfg.flow]);t=0;sw=shot=dive=null;parts=[];k={x:200,y:262,a:0,r:0};state=turn=='sh'?'ready':'wait';msg=turn=='sh'?'Kaydırarak şut çek':'Kalecisin, hazır ol';sfx('whistle')};
 const over=()=>{const f=cfg.flow,a=me.length,b=cpu.length;if(f=='sh')return a>=5;if(f=='gk')return b>=5;const p=sum(me),q=sum(cpu);return a<=5&&b<=5?p>q+5-b||q>p+5-a:a==b&&p!=q};
-const finish=()=>{state='end';const f=cfg.flow,p=sum(me),q=sum(cpu);msg=f=='sh'?`${p}/5 gol`:f=='gk'?`${5-q}/5 kurtarış`:p>q?'KAZANDIN!':'Rakip kazandı';record(f=='gk'?5-q:p)};
+const finish=()=>{save('devam_penalti',0);state='end';const f=cfg.flow,p=sum(me),q=sum(cpu);msg=f=='sh'?`${p}/5 gol`:f=='gk'?`${5-q}/5 kurtarış`:p>q?'KAZANDIN!':'Rakip kazandı';record(f=='gk'?5-q:p)};
 const P=e=>{const r=c.getBoundingClientRect(),s=Math.min(r.width/400,r.height/600);return{x:(e.clientX-r.left-(r.width-400*s)/2)/s,y:(e.clientY-r.top-(r.height-600*s)/2)/s,t:e.timeStamp}};
 const launch=(to,power,curve)=>{const inside=to.x>62&&to.x<338&&to.y>158;const post=Math.abs(to.y-150)<8&&to.x>48&&to.x<352||Math.abs(Math.abs(to.x-200)-145)<8&&to.y>150;shot={to,power,curve,inside,post,T:turn=='sh'?.8-power*.35:1-cfg.lvl*.6};state='fly';t=0;msg='';sfx('kick')};
 c.onpointerdown=e=>{const p=P(e);if(state=='ready'){sw=[p];c.setPointerCapture(e.pointerId)}else if(turn=='gk'&&state=='fly'&&!dive)dive=p};
@@ -60,5 +60,5 @@ x.fillStyle='#000a';x.beginPath();x.roundRect(10,8,380,62,14);x.fill();x.textAli
 [['SEN',me,32],['RAKİP',cpu,56]].forEach(([n,a,y])=>{x.fillStyle='#fff';x.fillText(n,24,y+1);x.fillText(sum(a),345,y+1);const s=Math.max(0,a.length-5);for(let i=0;i<5;i++)dot(110+i*44,y-5,8,a[i+s]==null?'#fff3':a[i+s]?'#4ef0b0':'#ef476f')});
 x.textAlign='center';x.font='900 30px system-ui';x.lineWidth=6;x.strokeStyle='#000a';x.strokeText(msg,200,398);x.fillStyle='#fff';x.fillText(msg,200,398);
 $('#score').textContent=turn=='sh'?'Şut sende':'Kaledesin';raf=requestAnimationFrame(frame)};
-el.querySelector('button').onclick=reset;GAMES.penalti.onOpt=k=>{if(k=='flow')reset()};reset();raf=requestAnimationFrame(frame);
+el.querySelector('button').onclick=reset;GAMES.penalti.onOpt=k=>{if(k=='flow')reset()};const z=load('devam_penalti');if(z&&z[3]==cfg.flow){[me,cpu,turn]=z;next()}else reset();raf=requestAnimationFrame(frame);
 return()=>cancelAnimationFrame(raf)}};
