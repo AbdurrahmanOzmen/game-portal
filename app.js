@@ -1,18 +1,22 @@
 const GAMES={},$=s=>document.querySelector(s),app=$('#app');
 const load=(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}},save=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{}};
 let ac,cur,cfg,stop,timer,step=0;
-const conf=id=>load('ses_'+id,{m:.4,s:.8,mOn:true,sOn:true});
-function tone(f,d,v,type='triangle',when=0){if(!ac||v<=0)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+when;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v*.25,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
-function sfx(n){if(!cfg?.sOn)return;const S={move:[220],merge:[440,660],kick:[110,70],goal:[523,659,784,1047],miss:[300,200,130]};S[n].forEach((f,i)=>tone(f,.18,cfg.s,n=='kick'?'square':'triangle',i*.08))}
-function music(){clearInterval(timer);if(!cur)return;const notes=GAMES[cur].tune;timer=setInterval(()=>{if(!cfg.mOn||document.hidden)return;const n=notes[step%notes.length];tone(n,.3,cfg.m*.6,'sine');if(step%4==0)tone(n/4,.6,cfg.m,'triangle');step++},260)}
-function quit(){stop?.();stop=null;clearInterval(timer);cur=null}
-const screen=h=>{app.innerHTML=h};
-function home(){quit();screen(`<h1>🎮 Oyun Meydanı</h1><button onclick="play(load('son','penalti'))">▶ Oyna</button><button class="alt" onclick="list()">Oyunlar</button>`)}
-function list(){quit();screen(`<h1>Oyunlar</h1>${Object.entries(GAMES).map(([id,g])=>`<button onclick="detail('${id}')">${g.icon} ${g.name}</button>`).join('')}${['🏃 Ray Koşusu','🧱 Blok Yerleştir','🔤 Kelime Diyarı','🫧 Balon Patlat'].map(n=>`<button class="alt" disabled>${n} (yakında)</button>`).join('')}<button class="alt" onclick="home()">Ana menü</button>`)}
-function detail(id){quit();const g=GAMES[id];screen(`<h1>${g.icon}<br>${g.name}</h1><p style="text-align:center">Rekor: ${load('rekor_'+id,0)}</p><button onclick="play('${id}')">▶ Oyna</button><button class="alt" onclick="alert(GAMES['${id}'].how)">Nasıl oynanır?</button><button class="alt" onclick="settings('${id}')">Ses ayarları</button><button class="alt" onclick="save('rekor_${id}',0);detail('${id}')">Rekoru sıfırla</button><button class="alt" onclick="list()">Geri</button>`)}
-function play(id){quit();ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume();cur=id;cfg=conf(id);save('son',id);
-screen(`<div class="row"><button class="alt" onclick="detail('${id}')">←</button><b id="score"></b><button class="alt" onclick="settings('${id}')">⚙</button></div><div id="stage" style="display:flex;flex-direction:column;gap:12px"></div>`);stop=GAMES[id].start($('#stage'));music()}
+const conf=id=>Object.assign({m:.4,s:.8},...(GAMES[id].opts||[]).map(o=>({[o.k]:o.c[o.d||0][0]})),load('ses_'+id,{}));
+function tone(f,d,v,type='triangle',w=0){if(!ac||v<=0)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+w;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v*.25,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+function cheer(v){if(!ac||!v)return;const n=ac.sampleRate*1.6,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/n);const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=900;g.gain.value=v*.6;s.connect(f).connect(g).connect(ac.destination);s.start()}
+function sfx(n){const v=cfg?.s;if(n=='goal')cheer(v);({move:[220],merge:[440,660],kick:[110,70],goal:[523,659,784,1047],miss:[300,200,130],whistle:[2100,2100]})[n].forEach((f,i)=>tone(f,.18,v,'triangle',i*.09))}
+function music(){clearInterval(timer);timer=setInterval(()=>{if(!cur||document.hidden)return;const a=GAMES[cur].tune,n=a[step%a.length];tone(n,.3,cfg.m*.6,'sine');if(step%2)tone(n*1.5,.12,cfg.m*.25);if(step%4==0)tone(n/4,.7,cfg.m);step++},260)}
+function quit(){stop?.();stop=null;clearInterval(timer);cur=null;$('#modal').style.display='none'}
+const btn=(t,f,c='alt')=>`<button class="${c}" onclick="${f}">${t}</button>`;
+function home(){quit();app.innerHTML=`<h1 style="margin-top:12vh"><span style="font-size:80px">🏆</span><br>Oyun Meydanı</h1>${btn('▶ Oyna',"play(load('son','penalti'))",'')}${btn('🎮 Oyunlar','list()')}`}
+function list(){quit();app.innerHTML=`<h1>Oyunlar</h1>${Object.entries(GAMES).map(([id,g])=>`<button class="tile" style="background:${g.bg}" onclick="detail('${id}')"><i>${g.icon}</i><span>${g.name}<small>${g.sub}. Rekor: ${load('rekor_'+id,0)}</small></span></button>`).join('')}<p style="text-align:center;opacity:.7">Yakında: koşu, blok, kelime, balon</p>${btn('Ana menü','home()')}`}
+function detail(id){quit();const g=GAMES[id];app.innerHTML=`<h1><span style="font-size:72px">${g.icon}</span><br>${g.name}</h1><p style="text-align:center">Rekor: ${load('rekor_'+id,0)}　Oynanma: ${load('oyn_'+id,0)}</p>${btn('▶ Oyna',`play('${id}')`,'')}${btn('Nasıl oynanır?',`modal('<h2>Nasıl oynanır?</h2><p>'+GAMES['${id}'].how+'</p>')`)}${btn('Ayarlar',`settings('${id}')`)}${btn('Rekoru sıfırla',`save('rekor_${id}',0);detail('${id}')`)}${btn('Geri','list()')}`}
+function play(id){quit();ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume();cur=id;cfg=conf(id);save('son',id);save('oyn_'+id,load('oyn_'+id,0)+1);
+app.innerHTML=`<div class="row">${btn('←',`detail('${id}')`)}<b id="score"></b>${btn('⚙',`settings('${id}')`)}</div><div id="stage" class="col"></div>`;stop=GAMES[id].start($('#stage'));music()}
 function record(v){if(v>load('rekor_'+cur,0))save('rekor_'+cur,v)}
-function settings(id){const c=cur==id?cfg:conf(id),m=$('#modal');const line=(t,v,on)=>`<label>${t}<input type="range" min="0" max="1" step=".05" value="${c[v]}" data-k="${v}"></label><label><input type="checkbox" ${c[on]?'checked':''} data-k="${on}"> ${t} açık</label>`;
-m.innerHTML=`<div class="card"><h2>${GAMES[id].name} sesleri</h2>${line('Müzik','m','mOn')}${line('Efekt','s','sOn')}<button>Tamam</button></div>`;m.style.display='grid';
-m.oninput=e=>{const k=e.target.dataset.k;c[k]=e.target.type=='checkbox'?e.target.checked:+e.target.value;save('ses_'+id,c)};m.querySelector('button').onclick=()=>m.style.display='none'}
+function modal(h){const m=$('#modal');m.innerHTML=`<div class="card col">${h}<button onclick="$('#modal').style.display='none'">Tamam</button></div>`;m.style.display='grid';return m}
+function settings(id){const g=GAMES[id],c=cur==id?cfg:conf(id),o=g.opts||[];
+const range=(k,t)=>`<label>${t}<input type="range" min="0" max="1" step=".05" value="${c[k]}" data-k="${k}"></label><div class="opt"><button class="alt" data-mute="${k}">${t}: ${c[k]?'kapat':'aç'}</button></div>`;
+const m=modal(`<h2>${g.name} ayarları</h2>${range('m','Müzik')}${range('s','Efekt')}${o.map((x,j)=>`<p>${x.t}</p><div class="opt">${x.c.map(([v,l],i)=>`<button class="alt ${c[x.k]==v?'on':''}" data-o="${j}" data-i="${i}" ${l?'':`style="background:${v};height:40px"`}>${l}</button>`).join('')}</div>`).join('')}`);
+const put=(k,v)=>{c[k]=v;save('ses_'+id,c)};m.oninput=e=>put(e.target.dataset.k,+e.target.value);
+m.onclick=e=>{const d=e.target.dataset;if(d.mute){put(d.mute,c[d.mute]?0:.6);settings(id)}else if(d.o){const x=o[d.o];put(x.k,x.c[d.i][0]);if(cur==id)g.onOpt?.(x.k);settings(id)}}}

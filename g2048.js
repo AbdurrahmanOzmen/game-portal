@@ -1,12 +1,23 @@
-GAMES['2048']={name:'2048',icon:'🔢',how:'Parmağını kaydır. Aynı sayılar birleşir. Hedef 2048!',tune:[392,494,587,494,440,523,659,523],
-start(el){let b,score,over;el.innerHTML='<div id="grid"></div><button>Yeni oyun</button>';const grid=$('#grid');
-const add=()=>{const e=b.map((v,i)=>v?-1:i).filter(i=>i>=0);b[e[Math.random()*e.length|0]]=Math.random()<.9?2:4};
-const draw=()=>{grid.innerHTML=b.map(v=>`<div style="${v?`background:hsl(${50-Math.log2(v)*23} 85% 60%);box-shadow:inset 0 -4px #0004`:''}">${v||''}</div>`).join('');$('#score').textContent=over?'Oyun bitti: '+score:'Skor: '+score};
-const reset=()=>{b=Array(16).fill(0);score=0;over=false;add();add();draw()};
-const idx=(d,l,i)=>[l*4+i,l*4+3-i,i*4+l,(3-i)*4+l][d];
-const slide=(d,src)=>{const n=[...src];let pts=0;for(let l=0;l<4;l++){const a=[0,1,2,3].map(i=>src[idx(d,l,i)]).filter(Boolean),r=[];for(let i=0;i<a.length;i++){if(a[i]==a[i+1]){r.push(a[i]*2);pts+=a[i]*2;i++}else r.push(a[i])}for(let i=0;i<4;i++)n[idx(d,l,i)]=r[i]||0}return{n,pts,moved:n.join()!=src.join()}};
-const move=d=>{const r=slide(d,b);if(!r.moved)return;b=r.n;score+=r.pts;sfx(r.pts?'merge':'move');add();record(score);over=[0,1,2,3].every(k=>!slide(k,b).moved);if(over)sfx('miss');draw()};
+GAMES['2048']={name:'2048',icon:'🔢',sub:'Kaydır ve birleştir',bg:'linear-gradient(135deg,#f7971e,#c0392b)',how:'Parmağını kaydır. Aynı sayılar birleşir. Geri al ile son hamleni düzelt.',tune:[392,494,587,494,440,523,659,523],
+opts:[{k:'n',t:'Tahta boyutu',c:[[4,'4×4'],[5,'5×5'],[6,'6×6']]}],
+start(el){el.innerHTML='<div id="grid"></div><div class="row"><button id="un" class="alt">↶ Geri al</button><button id="new">Yeni oyun</button></div>';
+const grid=$('#grid');let N,tiles,score,prev,busy,tm;
+const hud=t=>$('#score').textContent=t||`Skor: ${score}　Rekor: ${Math.max(score,load('rekor_2048',0))}`;
+const paint=t=>{const b=t.el.firstChild,l=Math.log2(t.v);b.textContent=t.v;b.style.background=`hsl(${(52-l*24+360)%360} 85% ${l<3?72:56}%)`;b.style.color=l<3?'#4a3418':'#fff';b.style.fontSize=`${(String(t.v).length>3?28:40)/N}cqw`;t.el.style.transform=`translate(${t.c*100}%,${t.r*100}%)`};
+const make=(v,r,c)=>{const e=document.createElement('div');e.className='t';e.style.width=e.style.height=100/N+'%';e.innerHTML='<b></b>';grid.append(e);const t={v,r,c,el:e};tiles.push(t);paint(t)};
+const at=(r,c)=>tiles.find(t=>t.r==r&&t.c==c);
+const add=()=>{const f=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!at(r,c))f.push([r,c]);if(f.length)make(Math.random()<.9?2:4,...f[Math.random()*f.length|0])};
+const set=a=>{grid.innerHTML='';tiles=[];a.forEach(x=>make(...x))};
+const reset=()=>{clearTimeout(tm);busy=false;N=cfg.n;score=0;prev=null;set([]);add();add();hud()};
+const stuck=()=>tiles.length==N*N&&tiles.every(t=>[at(t.r,t.c+1),at(t.r+1,t.c)].every(o=>!o||o.v!=t.v));
+const move=d=>{if(busy)return;const snap=[tiles.map(t=>[t.v,t.r,t.c]),score],dead=[],merged=[];let moved=false;
+for(let l=0;l<N;l++){const pos=i=>[[l,i],[l,N-1-i],[i,l],[N-1-i,l]][d],line=[];for(let i=0;i<N;i++){const t=at(...pos(i));if(t)line.push(t)}
+let j=0,last;for(const t of line){if(last&&last.v==t.v){[t.r,t.c]=[last.r,last.c];dead.push(t);merged.push(last);last.v*=2;score+=last.v;last=null;moved=true}else{const[r,c]=pos(j++);if(r!=t.r||c!=t.c)moved=true;t.r=r;t.c=c;last=t}}}
+if(!moved)return;prev=snap;busy=true;sfx(merged.length?'merge':'move');tiles.forEach(t=>t.el.style.transform=`translate(${t.c*100}%,${t.r*100}%)`);
+tm=setTimeout(()=>{dead.forEach(t=>t.el.remove());tiles=tiles.filter(t=>!dead.includes(t));merged.forEach(t=>{paint(t);const b=t.el.firstChild;b.style.animation='none';b.offsetWidth;b.style.animation='';b.className='pop'});add();record(score);busy=false;
+if(stuck()){sfx('miss');hud('Oyun bitti: '+score)}else if(merged.some(t=>t.v==2048)){sfx('goal');hud('2048! Devam et')}else hud()},130)};
 let s;grid.onpointerdown=e=>{s=[e.clientX,e.clientY];grid.setPointerCapture(e.pointerId)};
-grid.onpointerup=e=>{if(!s)return;const x=e.clientX-s[0],y=e.clientY-s[1];if(Math.max(Math.abs(x),Math.abs(y))>25)move(Math.abs(x)>Math.abs(y)?(x<0?0:1):(y<0?2:3))};
+grid.onpointerup=e=>{if(!s)return;const x=e.clientX-s[0],y=e.clientY-s[1];if(Math.max(Math.abs(x),Math.abs(y))>20)move(Math.abs(x)>Math.abs(y)?(x<0?0:1):(y<0?2:3))};
 const key=e=>{const d=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key);if(d>=0){e.preventDefault();move(d)}};addEventListener('keydown',key);
-el.querySelector('button').onclick=reset;reset();return()=>removeEventListener('keydown',key)}};
+$('#un').onclick=()=>{if(prev&&!busy){set(prev[0]);score=prev[1];prev=null;hud()}};$('#new').onclick=reset;GAMES['2048'].onOpt=reset;reset();
+return()=>{clearTimeout(tm);removeEventListener('keydown',key)}}};
