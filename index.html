@@ -1,0 +1,21 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Oyun Meydanı</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#14213d">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+body{font-family:system-ui,sans-serif;background:radial-gradient(circle at 50% 0,#2b4a80,#14213d 60%);color:#fff;min-height:100dvh;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+main{max-width:440px;margin:auto;display:flex;flex-direction:column;gap:12px}
+h1{font-size:34px;text-align:center;margin:24px 0}
+button{border:0;border-radius:16px;padding:15px;font:700 17px system-ui;color:#14213d;background:#ffd166;box-shadow:0 5px 0 #b88a22;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #b88a22}
+button.alt{background:#e8eefc;box-shadow:0 5px 0 #8b9ac0}button:disabled{opacity:.4}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}.row>*{flex:1;text-align:center}
+canvas{width:100%;border-radius:18px;touch-action:none;box-shadow:0 10px 30px #0008}
+#modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;padding:24px}
+.card{background:#1f3158;border-radius:20px;padding:20px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:14px}
+input[type=range]{width:100%;accent-color:#ffd166}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#0b1530;padding:8px;border-radius:18px;aspect-ratio:1;touch-action:none}
+#grid div{display:grid;place-items:center;border-radius:12px;font:800 28px system-ui;background:#ffffff12}
+</style></head><body><main id="app"></main><div id="modal"></div>
+<script src="app.js"></script><script src="g2048.js"></script><script src="penalti.js"></script>
+<script>home();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>
