@@ -46,7 +46,7 @@ if(drag){const[x,y]=target();if(fits(drag.p,x,y))drag.p.k.forEach(([a,b])=>block
 const reset=()=>{N=cfg.n;const t=Math.tan(.349),D=Math.max((N+.8)/2/(t*W/H),(N+4.8)/2/t);cam.up.set(0,0,-1);cam.position.set(0,D,1.9);cam.lookAt(0,0,1.9);
 g=[...Array(N)].map(()=>Array(N).fill(null));tray=[piece(),piece(),piece()];hold=prev=drag=null;score=combo=0;left=90;over=ham=false;msg.innerHTML='';
 if(goalMode()){let s=+day;const r=cfg.mode=='gunluk'?()=>(s=s*16807%2147483647)/2147483647:R,K=cfg.mode=='gunluk'?6:Math.min(12,2+lvl);moves=14+K*2;
-for(let n=0;n<K*3;){const x=r()*N|0,y=r()*N|0;if(!g[y][x]){g[y][x]={c:r()*6|0,s:n<K?3:0};n++}}say(cfg.mode=='gunluk'?'Günün görevi':'Bölüm '+lvl)}else moves=0};
+for(let n=0;n<K*3;){const x=r()*N|0,y=r()*N|0;if(!g[y][x]){g[y][x]={c:r()*6|0,s:n<K?3:0};n++}}say(cfg.mode=='gunluk'?'Günün Görevi':'Bölüm '+lvl)}else moves=0};
 const begin=()=>{reset();const z=load(key());if(z)set(z);draw()};
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0),dom=ren.domElement;
 const at=e=>{const r=dom.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);return ray.ray.intersectPlane(plane,new T.Vector3())};
