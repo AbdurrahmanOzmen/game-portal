@@ -3,7 +3,7 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
 body{font-family:system-ui,sans-serif;background:radial-gradient(circle at 50% -10%,#3a63b0,#0d1b3d 55%,#070d1f);background-attachment:fixed;color:#fff;min-height:100dvh;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
-main,.col{display:flex;flex-direction:column;gap:12px}main{max-width:460px;margin:auto}
+main,.col{display:flex;flex-direction:column;gap:12px}main{max-width:460px;margin:auto;min-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 h1{text-align:center;font-size:36px;font-weight:900;margin:20px 0;text-shadow:0 4px 0 #0007}
 button{border:0;border-radius:16px;padding:14px;font:800 17px system-ui;color:#14213d;background:linear-gradient(#ffe08a,#ffb938);box-shadow:0 5px 0 #a8741a;cursor:pointer}
 button:active{transform:translateY(3px);box-shadow:0 2px 0 #a8741a}
@@ -20,5 +20,5 @@ input[type=range]{width:100%;accent-color:#ffc94d}
 .t b{display:grid;place-items:center;width:100%;height:100%;border-radius:12px;font-weight:900;box-shadow:inset 0 -5px #0003,inset 0 3px #fff5;animation:new .18s}
 .t b.pop{animation:pop .2s}@keyframes new{from{transform:scale(0)}}@keyframes pop{50%{transform:scale(1.18)}}
 </style></head><body><main id="app"></main><div id="modal"></div>
-<script src="app.js"></script><script src="g2048.js"></script><script src="penalti.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="kosu.js"></script><script src="blok.js"></script><script src="kelime.js"></script><script src="balon.js"></script>
+<script src="app.js"></script><script src="g2048.js"></script><script src="penalti.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="kosu.js"></script><script src="blok.js"></script><script src="kelime.js"></script><script src="balon.js"></script><script src="golge.js"></script>
 <script>home();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>
