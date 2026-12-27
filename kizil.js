@@ -1,53 +1,48 @@
-GAMES.kizil={name:'Kızıl Rota',icon:'🚀',sub:'Roketini kur, Ay ve Mars’a in',bg:'linear-gradient(135deg,#c1440e,#14143a)',tune:[220,330,440,494,440,330,294,370],
-how:'Atölyede roketi kur (Δv: hız bütçen, TWR 1’den büyük olmalı). Fırlatışta turuncu çizgiyi izleyerek eğil, yakıt bitince kademe ayır. Ay için ateşlemeyi ayarla ve yumuşak in. Mars için pencereyi bekle, kalkan, paraşüt ve ters itkiyi sırayla kullan.',
-start(el){el.innerHTML='<canvas width="400" height="620"></canvas>';const c=el.firstChild,x=c.getContext('2d'),R=Math.random;
-const E=[['Güçlü',290,6000,3],['Dengeli',330,4000,2.5],['Verimli',420,1200,2]],FU=[100,250,450],M=['Yörünge','Ay','Mars'];
-let cfg_=load('roket',{g:0,a:1,u:2,f:1,n:2,k:0,p:0}),open=load('rokettas',0),S,why,win,t=0,btn=[],held,raf,last,o={};
-const build=()=>{const C=cfg_,split=[[1],[.7,.3],[.6,.28,.12]][C.n-1];let m=5+C.k+C.p*.5,dv=0,st=[];for(let i=C.n-1;i>=0;i--){const e=E[i?C.u:C.a],fuel=FU[C.f]*split[i],dry=e[3]+fuel*.08,m0=m+dry+fuel,d=e[1]*9.81*Math.log(m0/(m+dry));st.unshift({e,fuel,dry,m0,d});dv+=d;m=m0}return{st,dv,m,twr:st[0].e[2]/(m*9.81)}};
-const go=(s,d={})=>{S=s;o=d;t=0;held=null};
-const fail=w=>{why=w;win=0;go('end');sfx('miss')},done=(w,m)=>{why=w;win=1;go('end');sfx('goal');if(m+1>open){open=m+1;save('rokettas',open)}record(open)};
-const start=()=>{const b=build();if(b.twr<1)return fail('İtki ağırlıktan az (TWR<1): roket rampadan kalkamadı. Alt kademeye daha güçlü motor koy.');go('launch',{b,i:0,fuel:b.st[0].fuel,v:0,loss:0,pit:0,sep:0});sfx('kick')};
-const land=(kind,h,v,fuel)=>go(kind,{h,v,fuel,sh:0,ch:0});
-const act=k=>{const C=cfg_;if(S=='shop'){if(k=='go'){save('roket',C);return start()}if(k=='g')C.g=(C.g+1)%Math.min(3,open+1);else if(k=='a'||k=='u')C[k]=(C[k]+1)%3;else if(k=='f')C.f=(C.f+1)%3;else if(k=='n')C.n=C.n%3+1;else C[k]^=1;sfx('move')}
-else if(S=='launch'&&k=='sep'&&o.fuel<=0&&o.i<o.b.st.length-1){o.i++;o.fuel=o.b.st[o.i].fuel;sfx('kick')}
-else if(S=='tli'){if(k=='go'){const ra=apo(o.dv);if(o.dv*1000>o.rest)return fail(`Δv yetmedi: ${Math.round(o.dv*1000)} m/s gerekti, ${Math.round(o.rest)} kaldı.`);if(ra<340000)return fail('Yörünge Ay’a ulaşmadı: ateşleme kısa kaldı.');if(ra>430000)return fail('Ay’ı ıskalayıp derin uzaya gittin: ateşleme fazla.');land('moon',400,20,100)}else o.dv+=+k/1000}
-else if(S=='win'&&k=='go'){const d=((o.ang%360)+360)%360;if(o.rest<3400)return fail('Mars transferi için en az 3400 m/s kalmalıydı. Üst kademede verimli motor dene.');if(Math.abs(d-44)>8)return fail(`Pencere kaçtı: Mars ${Math.round(d)}° öndeydi, yaklaşık 44° olmalı. Pencere 26 ayda bir açılır.`);land('mars',125000,5800,100)}
-else if(S=='mars'){if(k=='sh'){if(!C.k)return say('Atölyede ısı kalkanı takmadın!');o.sh=1}if(k=='ch'){if(!C.p)return say('Paraşüt takmadın!');if(o.v>520)return fail('Paraşüt çok hızlıyken açıldı ve yırtıldı. Önce kalkanla 520 m/s altına yavaşla.');o.ch=1}sfx('merge')}
-else if(S=='end'&&k=='go')go('shop')};
-let note='',nt=0;const say=s=>{note=s;nt=2};
-const apo=dv=>{const mu=398600,r=6771,v=7.673+dv,a=1/(2/r-v*v/mu);return a<0?1e9:2*a-r};
-const step=dt=>{t+=dt;nt-=dt;
-if(S=='launch'){const s=o.b.st[o.i],e=s.e,use=Math.min(o.fuel,e[2]/(e[1]*9.81)*dt*8),m=s.m0-(s.fuel-o.fuel);
-o.pit=Math.max(0,Math.min(100,o.pit+(held=='R'?30:held=='L'?-30:0)*dt));const alt=o.v/9400*200,ideal=Math.min(90,Math.sqrt(alt/150)*90),err=Math.abs(o.pit-ideal);
-if(use>0){o.fuel-=use;o.v+=e[1]*9.81*Math.log(m/(m-use));const l=err*err/90*dt*1.5;o.v-=l;o.loss+=l;o.snd=(o.snd||0)-dt;if(o.snd<0){o.snd=.15;tone(55+R()*20,.2,cfg.s,'sawtooth')}}else{o.v=Math.max(0,o.v-60*dt);o.loss+=60*dt}
-if(o.pit-ideal>40&&alt>3&&alt<40)return fail('Max-Q’da yana yatınca hava direnci roketi parçaladı. Yumuşak eğil.');
-if(o.v>=9400){const rest=Math.max(0,o.b.dv-9400-o.loss),g=cfg_.g;if(!g)return done(`Yörüngedesin! Kayıp ${Math.round(o.loss)} m/s.`,0);g==1?go('tli',{rest,dv:3}):go('win',{rest,ang:R()*360})}
-else if(o.fuel<=0&&o.i==o.b.st.length-1)fail(`Yakıt ${Math.round(9400-o.v)} m/s erken bitti. Daha fazla yakıt, kademe veya verimli üst motor kullan.`)}
-if(S=='win')o.ang-=dt*20*(360/365-360/687);
-if(S=='moon'||S=='mars'){const M_=S=='mars',burn=held=='T'&&o.fuel>0;let a=M_?3.7:1.62;
-if(M_&&o.h>1500){if(o.h<80000&&!o.sh)return fail('Isı kalkanı açılmadan atmosfere girdin: araç yandı.');const goal=o.ch?90:420;a=o.sh&&o.v>goal?-(o.v-goal)*(o.ch?.9:.5):3.7;o.h-=dt*(o.h>12000?7000:o.v*(o.ch?12:4));if(o.h<=1500){if(!o.ch)return fail('1500 m’ye paraşütsüz indin: ters itki bu hıza yetmez.');o.h=420;o.v=70;o.ret=1}}
-else{if(burn){a-=M_?11:5;o.fuel-=dt*7;o.snd=(o.snd||0)-dt;if(o.snd<0){o.snd=.1;tone(70,.15,cfg.s,'sawtooth')}}o.h-=o.v*dt}
-o.v+=a*dt;if(o.h<=0){const v=o.v;if(v>5)return fail(`Yüzeye ${v.toFixed(1)} m/s ile çarptın; güvenli sınır 5 m/s. İtkiyi daha erken ve aralıklı ver.`);done(M_?'MARS’A İNDİN! Kızıl Rota tamamlandı.':'Ay’a yumuşak iniş! Sırada Mars.',M_?2:1)}}};
-const box=(a,b,w,h,col,r=10)=>{x.fillStyle=col;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()},dot=(a,b,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,7);x.fill()};
+GAMES.kizil={name:'Roket Üssü',icon:'🚀',sub:'Fırlat, geri getir, yakala',bg:'linear-gradient(135deg,#0f2027,#c1440e)',tune:[196,294,392,440,392,294,330,247],
+how:'Kalkışta gösterge yeşildeyken AYIR’a bas (ek yakıt). İnişte ◀ ▶ ile eğ, 🔥 ile ateşle. Yavaş, dik ve hedefin üstünde in. Her görevde yeni roket açılır.',
+start(el){el.innerHTML='<canvas width="400" height="640"></canvas>';const c=el.firstChild,x=c.getContext('2d'),R=Math.random;
+const K=[['Zıpzıp','Yörünge altı: karadaki piste in',80,0,0],['Atmaca 9','Denizde sallanan gemiye in',70,1,10],['Atmaca Üçlü','Yan roketler aynalı hareket eder',70,0,6],['Ay Devi','Ay yüzeyine yumuşak iniş',70,0,0],['Gümüş Dev','Yatay gel, dikleş, kule kollarına yakalan',56,0,8]];
+let open=load('usacik',1),m=0,S='menu',B,fuel,t,bar,parts=[],held={},btn=[],win,msg,stars,raf,last,snd=0;
+const G=()=>m==3?22:42,padX=i=>m==2?(i?290:110):m==1?200+Math.sin(t*.9)*70:200,ground=m=>540;
+const launch=()=>{S='up';t=0;bar=0;fuel=75;parts=[];tone(880,.2,cfg.s);sfx('kick')};
+const separate=()=>{const good=Math.abs(bar-.7)<.09;if(good)fuel=100;msg=good?'Kusursuz ayrılma! Yakıt tam':'Ayrılma tamam';sfx(good?'goal':'merge');S='land';t=0;
+B=(m==2?[0,1]:[0]).map(i=>({x:m==2?(i?330:70):60+R()*280,y:70,vx:(R()-.5)*50,vy:35,a:m==4?(R()<.5?1.55:-1.55):(R()-.5)*.5,done:0}));if(m==2){B[1].vx=-B[0].vx;B[1].a=-B[0].a}};
+const boom=(a,b,n,col)=>{for(let i=0;i<n;i++)parts.push({x:a,y:b,vx:(R()-.5)*240,vy:-R()*220,l:.5+R(),r:2+R()*5,c:col||['#ffb000','#ff5400','#777'][i%3]})};
+const end=(ok,why)=>{S='end';win=ok;msg=why;held={};if(ok){sfx('goal');stars=1+(fuel>25)+(fuel>45);record(m+1);if(open<m+2){open=Math.min(5,m+2);save('usacik',open)}}else sfx('miss')};
+const hiss=dt=>{if((snd-=dt)>0||!ac||!cfg.s)return;snd=.08;const b=ac.createBuffer(1,ac.sampleRate*.12|0,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=420;g.gain.value=cfg.s*.35;s.connect(f).connect(g).connect(ac.destination);s.start()};
+const step=dt=>{t+=dt;
+if(S=='up'){bar=(1-Math.cos(t*2.6))/2;hiss(dt);if(t>9)separate()}
+if(S=='land'){const L=held.L,Rr=held.R,T=held.T&&fuel>0;if(T){fuel=Math.max(0,fuel-dt*11);hiss(dt)}
+B.forEach((b,i)=>{if(b.done)return;const s=i?-1:1;b.a+=s*((Rr?1:0)-(L?1:0))*1.7*dt;if(!L&&!Rr&&m!=4)b.a*=1-dt*.9;
+const th=T?100:0;b.vx+=(Math.sin(b.a)*th+s*Math.sin(t*.7)*K[m][4])*dt;b.vy+=(G()-Math.cos(b.a)*th)*dt;b.x=Math.max(14,Math.min(386,b.x+b.vx*dt));b.y=Math.max(30,b.y+b.vy*dt);
+if(T)parts.push({x:b.x-Math.sin(b.a)*40,y:b.y+Math.cos(b.a)*40,vx:-Math.sin(b.a)*160+(R()-.5)*50,vy:Math.cos(b.a)*160,l:.25,r:3+R()*4,c:R()<.6?'#ffb000':'#fff3b0'});
+const tower=m==4,h=tower?340:ground()-34,px=padX(i);
+if(b.y>=h&&(!tower||Math.abs(b.x-px)<60||b.y>=ground()-34)){const soft=b.vy<48&&Math.abs(b.vx)<28&&Math.abs(b.a)<.2,on=Math.abs(b.x-px)<K[m][2]/2&&(!tower||b.y<h+14);
+if(soft&&on){b.done=1;b.y=h;boom(b.x,b.y+34,14,'#ddd');sfx('merge')}else{boom(b.x,b.y,60);return end(0,!on?'Hedefi ıskaladın!':b.vy>=48?'Çok hızlı indin!':Math.abs(b.a)>=.2?'Eğik indin!':'Yana kayarak indin!')}}});
+if(S=='land'&&B.every(b=>b.done))end(1,m==4?'KULE YAKALADI!':'İniş başarılı!')}};
+const box=(a,b,w,h,col,r=6)=>{x.fillStyle=col;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()},dot=(a,b,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,7);x.fill()};
 const txt=(s,a,b,z=15,col='#fff')=>{x.font=`800 ${z}px system-ui`;x.textAlign='center';x.fillStyle=col;x.fillText(s,a,b)};
-const wrap=(s,y)=>{let l='';for(const w of s.split(' ')){if((l+w).length>36){txt(l,200,y);y+=23;l=''}l+=w+' '}txt(l,200,y)};
-const key=(k,s,a,b,w,col='#e8862b',h=48)=>{box(a,b,w,h,col,14);txt(s,a+w/2,b+h/2+6,15);btn.push([k,a,b,w,h])};
-const rocket=(a,b,ang,n,flame)=>{x.save();x.translate(a,b);x.rotate(ang);const H=n*30;if(flame){const f=26+R()*18;x.fillStyle='#ffb000';x.beginPath();x.moveTo(-9,H/2);x.lineTo(0,H/2+f);x.lineTo(9,H/2);x.fill();dot(0,H/2+6,6,'#fff3b0')}for(let i=0;i<n;i++){box(-11,-H/2+i*30,22,28,i%2?'#d9dee8':'#fff',4);box(-11,-H/2+i*30+22,22,4,'#c1440e',0)}x.fillStyle='#c1440e';x.beginPath();x.moveTo(-11,-H/2);x.quadraticCurveTo(0,-H/2-36,11,-H/2);x.fill();for(const d of[-1,1]){x.beginPath();x.moveTo(d*11,H/2-18);x.lineTo(d*22,H/2+4);x.lineTo(d*11,H/2);x.fill()}dot(0,-H/2+10,5,'#4cc9f0');x.restore()};
-const draw=()=>{btn=[];const alt=S=='launch'?o.v/9400*200:0,sky=x.createLinearGradient(0,0,0,620),day=S=='launch'?Math.max(0,1-alt/60):0;sky.addColorStop(0,day>.5?'#3a7bd5':'#05061a');sky.addColorStop(1,day>.2?'#b5d8f7':'#1b1440');x.fillStyle=sky;x.fillRect(0,0,400,620);
-if(day<.6)for(let i=0;i<90;i++)dot(i*97%400,(i*211+(S=='launch'?o.v/20:0))%620,i%7?0.8:1.6,'#fff9');const C=cfg_;
-if(S=='shop'){const b=build();txt('🔧 Atölye',200,34,24);rocket(64,210,0,C.n,0);[['g','Görev',M[C.g]],['a','Alt motor',E[C.a][0]],['u','Üst motor',E[C.u][0]],['f','Yakıt',FU[C.f]+' ton'],['n','Kademe',C.n],['k','Isı kalkanı',C.k?'Var':'Yok'],['p','Paraşüt',C.p?'Var':'Yok']].forEach(([k,n,v],i)=>key(k,`${n}: ${v}`,124,54+i*52,260,'#2b2f6b',44));
-const need=[9400,12500,12800][C.g];txt(`Δv ${Math.round(b.dv)} / ${need} m/s`,200,450,20,b.dv>=need?'#4ef0b0':'#ffb347');box(40,462,320,10,'#fff2');box(40,462,320*Math.min(1,b.dv/need),10,b.dv>=need?'#4ef0b0':'#ffb347');txt(`Kütle ${Math.round(b.m)} t　TWR ${b.twr.toFixed(2)}`,200,500,15,b.twr<1?'#ff6b6b':'#fff');txt(open<2?'Yeni görevler başarıyla açılır':'Tüm görevler açık',200,526,12,'#aab');key('go','🚀 FIRLAT',90,546,220)}
-if(S=='launch'){const a=o.pit*Math.PI/180;dot(200,1000+alt*1.5,620,'#2f6b3a');if(!alt)box(150,440,100,14,'#555');rocket(200,370,a,o.b.st.length-o.i,o.fuel>0);const ideal=Math.min(90,Math.sqrt(alt/150)*90)*Math.PI/180;x.strokeStyle='#ff9f1c';x.lineWidth=4;x.setLineDash([8,8]);x.beginPath();x.moveTo(200,370);x.lineTo(200+Math.sin(ideal)*140,370-Math.cos(ideal)*140);x.stroke();x.setLineDash([]);
-txt(`İrtifa ${Math.round(alt)} km　Hız ${Math.round(o.v*.83)} m/s`,200,30);box(40,44,320,10,'#fff2');box(40,44,320*o.v/9400,10,'#4ef0b0');txt(`Kademe ${o.i+1} yakıtı`,200,76,12);box(100,84,200,8,'#fff2');box(100,84,200*o.fuel/o.b.st[o.i].fuel,8,'#ffb347');key('L','◀ Dik',20,546,110,'#2b2f6b');key('R','Eğ ▶',270,546,110,'#2b2f6b');key('sep','AYIR',145,546,110,o.fuel<=0?'#c1440e':'#555')}
-if(S=='tli'){const ra=apo(o.dv),len=Math.min(330,ra/384400*270);txt('Ay’a ateşlemeyi planla',200,40,20);dot(60,300,34,'#2a7fd4');dot(360,300,14,'#cfd3da');x.strokeStyle=ra>340000&&ra<430000?'#4ef0b0':'#ff9f1c';x.lineWidth=3;x.beginPath();x.ellipse(60+len/2-20,300,len/2+20,60+len/8,0,0,7);x.stroke();txt(`Ateşleme ${Math.round(o.dv*1000)} m/s`,200,440,20);txt(ra>1e8?'Dünya’dan kaçış!':`En uzak nokta ${Math.round(ra/1000)} bin km (Ay: 384)`,200,468);txt(`Kalan Δv ${Math.round(o.rest)}`,200,492,13,'#aab');[['-25',10],['-1',107],['1',204],['25',301]].forEach(([k,a])=>key(k,(k>0?'+':'')+k,a,505,89,'#2b2f6b',34));key('go','ATEŞLE',110,558,180)}
-if(S=='win'){txt('Fırlatma penceresini bekle',200,40,20);dot(200,300,22,'#ffd23f');for(const r of[90,150]){x.strokeStyle='#fff3';x.lineWidth=1.5;x.beginPath();x.arc(200,300,r,0,7);x.stroke()}const e=t*20*360/365*Math.PI/180,m=e+o.ang*Math.PI/180;dot(200+90*Math.cos(e),300-90*Math.sin(e),10,'#2a7fd4');dot(200+150*Math.cos(m),300-150*Math.sin(m),8,'#e0552b');txt(`Mars ${Math.round(((o.ang%360)+360)%360)}° önde (hedef 44°)`,200,490,17);key('go','ŞİMDİ FIRLAT',100,546,200)}
-if(S=='moon'||S=='mars'){const M_=S=='mars',far=M_&&!o.ret,py=far?120+(1-o.h/125000)*330:90+(1-o.h/(M_?420:400))*400;box(0,520,400,100,M_?'#a4461f':'#8d9099',0);for(let i=0;i<7;i++)dot(i*63+20,540+i*23%50,8+i%3*4,'#0002');box(160,516,80,6,'#4ef0b0');
-if(far&&!o.ch&&o.sh){dot(200,py+22,30+R()*6,'#ff7a0088')}if(o.sh&&far){x.fillStyle='#8a5a2b';x.beginPath();x.ellipse(200,py+24,28,10,0,0,3.14);x.fill()}if(o.ch&&far){x.fillStyle='#ff5d5d';x.beginPath();x.arc(200,py-55,42,3.14,6.28);x.fill();x.strokeStyle='#fff8';x.lineWidth=1;for(const d of[-40,0,40]){x.beginPath();x.moveTo(200+d,py-55);x.lineTo(200,py-14);x.stroke()}}
-rocket(200,py,0,1,held=='T'&&o.fuel>0&&!far);txt(M_?'Mars inişi':'Ay inişi',200,30,20);txt(`İrtifa ${Math.max(0,Math.round(o.h))} m　Hız ${o.v.toFixed(o.v<50?1:0)} m/s`,200,56,15,o.v>4&&o.h<60?'#ff6b6b':'#fff');txt(`Yakıt %${Math.max(0,Math.round(o.fuel))}`,200,78,13);
-if(far){key('sh','🛡 Kalkan',30,556,160,o.sh?'#2e7d57':'#2b2f6b');key('ch','🪂 Paraşüt',210,556,160,o.ch?'#2e7d57':'#2b2f6b')}else key('T','🔥 İTKİ (basılı tut)',80,556,240)}
-if(S=='end'){txt(win?'🏆 Başardın':'💥 Görev başarısız',200,190,28,win?'#ffd23f':'#ff6b6b');wrap(why,250);key('go','Atölyeye dön',90,460,220)}
-if(nt>0){box(20,118,360,34,'#000c');txt(note,200,140,13)}};
-const P=e=>{const r=c.getBoundingClientRect(),s=Math.min(r.width/400,r.height/620),a=(e.clientX-r.left-(r.width-400*s)/2)/s,b=(e.clientY-r.top-(r.height-620*s)/2)/s;return btn.find(q=>a>=q[1]&&a<=q[1]+q[3]&&b>=q[2]&&b<=q[2]+q[4])?.[0]};
-c.onpointerdown=e=>{const k=P(e);if(!k)return;c.setPointerCapture(e.pointerId);if('LRT'.includes(k))held=k;else act(k)};c.onpointerup=c.onpointercancel=()=>held=null;c.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
-const frame=now=>{raf=requestAnimationFrame(frame);const dt=$('#modal').style.display=='grid'?0:Math.min(.04,(now-(last||now))/1000);last=now;if(dt)step(dt);draw();$('#score').textContent=`Görev ${open}/3`};
-go('shop');raf=requestAnimationFrame(frame);return()=>cancelAnimationFrame(raf)}};
+const key=(k,s,a,b,w,h,col)=>{box(a,b,w,h,col,16);txt(s,a+w/2,b+h/2+7,18);btn.push([k,a,b,w,h])};
+const ship=(a,b,ang,kind,legs)=>{x.save();x.translate(a,b);x.rotate(ang);const big=kind==4,w=big?26:kind==0?18:14,g=x.createLinearGradient(-w/2,0,w/2,0);g.addColorStop(0,big?'#6d7580':'#aab2bd');g.addColorStop(.4,'#fff');g.addColorStop(1,big?'#8b929c':'#c9d0da');
+box(-w/2,-36,w,70,g,3);x.fillStyle=big?'#aeb6c0':'#f4f6fa';x.beginPath();x.moveTo(-w/2,-35);x.quadraticCurveTo(0,-70,w/2,-35);x.fill();
+if(big){for(const d of[-1,1]){box(d*13-(d<0?9:0),-38,9,18,'#3a3f47',2);box(d*13-(d<0?11:0),12,11,22,'#3a3f47',2)}}else{box(-w/2,-36,w,10,'#222',0);box(-w/2-6,-28,6,5,'#444',1);box(w/2,-28,6,5,'#444',1)}
+box(-w/2,34,w,5,'#333',1);if(legs){x.strokeStyle='#333';x.lineWidth=3;for(const d of[-1,1]){x.beginPath();x.moveTo(d*w/2,20);x.lineTo(d*(w/2+14),39);x.stroke()}}x.restore()};
+const draw=()=>{btn=[];const moon=m==3&&S!='menu',alt=S=='up'?Math.min(1,t/8):0,g=x.createLinearGradient(0,0,0,640);g.addColorStop(0,moon||alt>.5?'#02030c':'#0b1d44');g.addColorStop(1,moon?'#1a1c2b':alt>.5?'#1d3f7a':'#f08a5d');x.fillStyle=g;x.fillRect(0,0,400,640);
+for(let i=0;i<70;i++)dot(i*89%400,(i*157+alt*300)%520,i%9?.8:1.7,'#fff8');dot(330,90,moon?30:14,moon?'#2a7fd4':'#f4f1de');
+if(S=='menu'){txt('🚀 Roket Üssü',200,46,28);K.forEach(([n,d],i)=>{const ok=i<open,y=78+i*104;box(16,y,368,92,ok?'#ffffff1c':'#0006',18);ship(52,y+56,0,i,0);txt(ok?n:'🔒 Kilitli',220,y+38,20,ok?'#ffd166':'#888');txt(ok?d:'Önceki görevi tamamla',220,y+64,12,ok?'#fff':'#888');if(ok)btn.push([i,16,y,368,92])})}
+else if(S=='up'){const y=470-t*34;box(150,500+t*60,100,16,'#555');ship(200,y,0,m,0);if(m==2)for(const d of[-18,18])ship(200+d,y+4,0,1,0);for(let i=0;i<14;i++)dot(200+(R()-.5)*16,y+44+i*9,9-i*.5,i<4?'#ffb000':'#ddd5');
+txt(`İrtifa ${Math.round(t*9)} km`,200,40,20);txt('Gösterge yeşildeyken ayır',200,74,13);box(60,88,280,16,'#0008');box(60+280*.61,88,280*.18,16,'#2ecc71',0);box(56+280*bar,82,8,28,'#fff',3);key('sep','AYIR',110,552,180,62,'#c1440e')}
+else{if(!moon){box(0,548,400,92,m==1?'#0c4a6e':'#3b2f2a',0);if(m==1)for(let i=0;i<9;i++)box((i*53+t*20)%430-30,556+i%3*7,26,2,'#ffffff44',1)}else{box(0,548,400,92,'#8d9099',0);for(let i=0;i<8;i++)dot(i*57+10,560+i%3*8,6+i%4*3,'#0002')}
+if(m==4){box(262,230,18,318,'#5b636e');for(let y=240;y<540;y+=26){box(262,y,18,3,'#222',0)}const a=B[0].done?180:232;box(a,344,262-a,7,'#d9dee8',3);box(a,362,262-a,7,'#d9dee8',3)}
+else(m==2?[0,1]:[0]).forEach(i=>{const p=padX(i),w=K[m][2];box(p-w/2,540,w,10,'#30343b');box(p-w/2,538,w,3,'#ffd166',1);dot(p-w/2+4,536,3,'#ff5a5f');dot(p+w/2-4,536,3,'#ff5a5f')});
+if(S=='land'||win)B.forEach(b=>ship(b.x,b.y,b.a,m,b.y>430&&m!=4));
+const b=B[0];box(10,10,150,72,'#0008',12);txt(`Dikey ${Math.round(b.vy)}`,85,32,14,b.vy<48?'#4ef0b0':'#ff6b6b');txt(`Yatay ${Math.round(b.vx)}`,85,52,14,Math.abs(b.vx)<28?'#4ef0b0':'#ff6b6b');txt(`Eğim ${Math.round(b.a*57)}°`,85,72,14,Math.abs(b.a)<.2?'#4ef0b0':'#ff6b6b');
+box(240,14,146,12,'#0008');box(240,14,146*fuel/100,12,fuel>25?'#ffb347':'#ff4d4d');txt('Yakıt',313,44,12);
+if(S=='land'){if(t<2.5)txt(msg,200,120,18,'#ffd166');const on=k=>held[k]?'#e8862b':'#ffffff2e';key('L','◀',12,562,104,66,on('L'));key('T','🔥',130,562,140,66,on('T'));key('R','▶',284,562,104,66,on('R'))}
+else{box(30,170,340,150,'#000d',20);txt(msg,200,218,24,win?'#ffd166':'#ff6b6b');if(win)txt('⭐'.repeat(stars),200,256,26);txt(K[m][0],200,296,14,'#aab');key('again',win&&m<4?'Sonraki görev ▶':'Tekrar dene',80,340,240,56,'#c1440e');key('menu','Roket seç',120,408,160,46,'#ffffff2e')}}
+parts.forEach(p=>dot(p.x,p.y,p.r*Math.min(1,p.l*2),p.c))};
+const P=e=>{const r=c.getBoundingClientRect(),s=Math.min(r.width/400,r.height/640),a=(e.clientX-r.left-(r.width-400*s)/2)/s,b=(e.clientY-r.top-(r.height-640*s)/2)/s;return btn.find(q=>a>=q[1]&&a<=q[1]+q[3]&&b>=q[2]&&b<=q[2]+q[4])?.[0]};
+const ids={};c.onpointerdown=e=>{const k=P(e);if(k==null)return;c.setPointerCapture(e.pointerId);if(S=='menu'){m=k;launch()}else if(k=='sep')separate();else if(k=='menu')S='menu';else if(k=='again'){if(win&&m<4)m++;launch()}else{ids[e.pointerId]=k;held[k]=1}};
+c.onpointerup=c.onpointercancel=e=>{delete held[ids[e.pointerId]];delete ids[e.pointerId]};c.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+const frame=now=>{raf=requestAnimationFrame(frame);const dt=$('#modal').style.display=='grid'?0:Math.min(.033,(now-(last||now))/1000);last=now;if(dt){step(dt);parts=parts.filter(p=>{p.l-=dt;p.vy+=120*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;return p.l>0})}draw();$('#score').textContent=`Görev ${Math.min(5,open)}/5`};
+raf=requestAnimationFrame(frame);return()=>cancelAnimationFrame(raf)}};
