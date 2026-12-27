@@ -7,6 +7,7 @@ const reset=()=>{cust=[null,null,null,null];tray=[];pos=[310,495];vel=[0,0];sl=s
 const noise=(d,f,v)=>{if(!ac||!v)return;const b=ac.createBuffer(1,ac.sampleRate*d|0,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(R()*2-1)*(1-i/a.length);const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;q.type='bandpass';q.frequency.value=f;g.gain.value=v*.4;s.connect(q).connect(g).connect(ac.destination);s.start()};
 const clink=()=>{tone(2093,.12,cfg.s*.6,'sine');tone(2637,.18,cfg.s*.4,'sine',.06)};
 const P=e=>{const r=c.getBoundingClientRect(),s=Math.min(r.width/400,r.height/640);return[(e.clientX-r.left-(r.width-400*s)/2)/s,(e.clientY-r.top-(r.height-640*s)/2)/s]};
+c.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 c.onpointerdown=e=>{if(state!='play'){if(state=='win')save('caylv',++lv);reset();return}const[a,b]=P(e);c.setPointerCapture(e.pointerId);
 if(b>562){if(a<138)hold='d';else if(a<268)hold='w';else{cup=empty();noise(.3,500,cfg.s)}}
 else if(Math.hypot(a-135,b-515)<42){if(lvl(cup)>.25&&tray.length<4){tray.push(cup);cup=empty();clink()}else say(tray.length>3?'Tepsi dolu':'Bardak boş')}

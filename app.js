@@ -14,10 +14,16 @@ let ip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e});
 function install(){if(ip){ip.prompt();ip=null}else modal('<h2>Uygulamayı Yükle</h2><p>Android: Chrome menüsü ⋮, Ana ekrana ekle.<br>iPhone: Safari Paylaş düğmesi, Ana Ekrana Ekle.</p>')}
 function daily(){save('ses_blok',{...load('ses_blok',{}),mode:'gunluk'});play('blok')}
 function share(){navigator.share?.({title:'Oyun Meydanı',url:location.href}).catch(()=>{})}
-function home(){quit();app.innerHTML=`<h1 style="margin-top:8vh"><span style="font-size:80px">🏆</span><br>Oyun Meydanı</h1>${btn('▶ Oyna','list()','')}${btn('📅 Günün Görevi','daily()')}${matchMedia('(display-mode: standalone)').matches?'':btn('📲 Uygulamayı Yükle','install()')}${btn('🔗 Arkadaşınla Paylaş','share()')}<footer style="margin-top:auto;padding-top:24px;text-align:center;font-size:13px;opacity:.75">Copyright © ${new Date().getFullYear()} Oyun Meydanı<br>Powered By Abdurrahman Özmen</footer>`}
-function list(){quit();app.innerHTML=`<h1>Oyunlar</h1>${Object.entries(GAMES).map(([id,g])=>`<button class="tile" style="background:${g.bg}" onclick="detail('${id}')"><i>${g.icon}</i><span>${g.name}<small>${g.sub}. Rekor: ${load('rekor_'+id,0)}</small></span></button>`).join('')}${btn('Ana menü','home()')}`}
-function detail(id){quit();const g=GAMES[id];app.innerHTML=`<h1><span style="font-size:72px">${g.icon}</span><br>${g.name}</h1><p style="text-align:center">Rekor: ${load('rekor_'+id,0)}　Oynanma: ${load('oyn_'+id,0)}</p>${btn('▶ Oyna',`play('${id}')`,'')}${btn('Nasıl oynanır?',`modal('<h2>Nasıl oynanır?</h2><p>'+GAMES['${id}'].how+'</p>')`)}${btn('Ayarlar',`settings('${id}')`)}${btn('Rekoru sıfırla',`save('rekor_${id}',0);detail('${id}')`)}${btn('Geri','list()')}`}
-function play(id){quit();ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume();cur=id;cfg=conf(id);save('son',id);save('oyn_'+id,load('oyn_'+id,0)+1);
+function home(){quit();view='home';const last=load('son',''),g=GAMES[last];
+app.innerHTML=`<div style="text-align:center;margin:8vh 0 3vh"><img src="icon192.png" width="96" height="96" alt="" style="border-radius:26px;box-shadow:0 12px 30px #0008"><h1 style="margin:16px 0 4px">Oyun Meydanı</h1><p style="opacity:.7">${Object.keys(GAMES).length} oyun, tek meydan</p></div>
+${g?`<button class="tile" style="background:${g.bg}" onclick="play('${last}')"><i>${g.icon}</i><span><small>Devam et</small>${g.name}</span></button>`:''}
+${btn('▶ Oyna','list()','')}<div class="row">${btn('📅 Günün Görevi','daily()')}${btn('🎲 Sürpriz Oyun','lucky()')}</div>
+<div class="row" style="margin-top:8px">${matchMedia('(display-mode: standalone)').matches?'':btn('Uygulamayı Yükle','install()','link')}${btn('Arkadaşınla Paylaş','share()','link')}</div>
+<footer style="margin-top:auto;padding-top:24px;text-align:center;font-size:13px;opacity:.65">Copyright © ${new Date().getFullYear()} Oyun Meydanı<br>Powered By Abdurrahman Özmen</footer>`}
+function list(cat=''){quit();view='list';guard();const C={aksiyon:['penalti','kosu','balon','vapur','cay'],bulmaca:['2048','blok','kelime','golge','kilim']};
+app.innerHTML=topbar('Oyunlar','home()')+`<div class="row">${[['','Tümü'],['aksiyon','Aksiyon'],['bulmaca','Bulmaca']].map(([k,t])=>btn(t,`list('${k}')`,cat==k?'':'alt')).join('')}</div><div class="grid2">${Object.keys(GAMES).filter(i=>!cat||C[cat].includes(i)).map(i=>`<button style="background:${GAMES[i].bg}" onclick="detail('${i}')"><i>${GAMES[i].icon}</i>${GAMES[i].name}<small>Rekor: ${load('rekor_'+i,0)}</small></button>`).join('')}</div>`}
+function detail(id){quit();view='detail';cid=id;guard();const g=GAMES[id];app.innerHTML=topbar(g.name,'list()')+`<div class="hero" style="background:${g.bg}"><h1 style="font-size:72px">${g.icon}</h1><p>${g.sub}</p></div><p style="text-align:center">Rekor: ${load('rekor_'+id,0)}　Oynanma: ${load('oyn_'+id,0)}</p>${btn('▶ Oyna',`play('${id}')`,'')}${btn('Nasıl Oynanır?',`modal('<h2>Nasıl Oynanır?</h2><p>'+GAMES['${id}'].how+'</p>')`)}${btn('Ayarlar',`settings('${id}')`)}${btn('Rekoru Sıfırla',`save('rekor_${id}',0);detail('${id}')`)}`}
+function play(id){quit();view='play';cid=id;guard();ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume();cur=id;cfg=conf(id);save('son',id);save('oyn_'+id,load('oyn_'+id,0)+1);
 app.innerHTML=`<div class="row">${btn('←',`detail('${id}')`)}<b id="score"></b>${btn('⏸','pause()')}${btn('⚙',`settings('${id}')`)}</div><div id="stage" class="col"></div>`;stop=GAMES[id].start($('#stage'));music()}
 function record(v){if(v>load('rekor_'+cur,0))save('rekor_'+cur,v)}
 function pause(){if(cur)modal(`<h2>Duraklatıldı</h2>${btn('Ana menü','home()')}`,'▶ Devam et').dataset.p=1}
@@ -28,3 +34,15 @@ const range=(k,t)=>`<label>${t}<input type="range" min="0" max="1" step=".05" va
 const m=modal(`<h2>${g.name} ayarları</h2>${range('m','Müzik')}${range('s','Efekt')}${o.map((x,j)=>`<p>${x.t}</p><div class="opt">${x.c.map(([v,l],i)=>`<button class="alt ${c[x.k]==v?'on':''}" data-o="${j}" data-i="${i}" ${l?'':`style="background:${v};height:40px"`}>${l}</button>`).join('')}</div>`).join('')}`);
 const put=(k,v)=>{c[k]=v;save('ses_'+id,c)};m.oninput=e=>put(e.target.dataset.k,+e.target.value);
 m.onclick=e=>{const d=e.target.dataset;if(d.mute){put(d.mute,c[d.mute]?0:.6);settings(id)}else if(d.o){const x=o[d.o];put(x.k,x.c[d.i][0]);if(cur==id)g.onOpt?.(x.k);settings(id)}}}
+
+let view='home',cid;
+const guard=()=>{if(!history.state)history.pushState(1,'')},lucky=()=>{let a=load('torba',[]).filter(i=>GAMES[i]);if(!a.length)a=Object.keys(GAMES);const p=a.filter(i=>i!=load('sans','')),id=p[Math.random()*p.length|0];save('torba',a.filter(i=>i!=id));save('sans',id);play(id)};
+const topbar=(t,back)=>`<div class="row top"><button class="alt" style="flex:0 0 58px" onclick="${back}">←</button><h2>${t}</h2><span style="flex:0 0 58px"></span></div>`;
+addEventListener('popstate',()=>{const m=$('#modal');if(m.style.display=='grid'){m.style.display='none';return guard()}if(view=='play')detail(cid);else if(view=='detail')list();else if(view=='list')home();else history.back()});
+document.head.insertAdjacentHTML('beforeend',`<style>.top{position:sticky;top:env(safe-area-inset-top);z-index:3;background:#0d1b3df2;border-radius:18px;padding:8px}
+.chip{flex:0 0 auto!important;background:#ffffff1f;border-radius:20px;padding:7px 12px;font-weight:800}
+.hero{position:relative;overflow:hidden;flex-shrink:0;border-radius:24px;padding:24px 12px;text-align:center;background:linear-gradient(135deg,#6a11cb,#2575fc);box-shadow:0 8px 24px #0006}.hero h1{margin:0}.hero i{position:absolute;bottom:-4px;font-style:normal;font-size:26px;opacity:.45;animation:fl 4s ease-in-out infinite alternate}@keyframes fl{to{transform:translateY(-90px) rotate(20deg)}}
+.link{background:none!important;box-shadow:none!important;color:#cfdaf5;font:700 14px system-ui;text-decoration:underline}
+.strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;flex-shrink:0}.strip button{flex:0 0 96px;height:96px;padding:6px;font-size:32px;color:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid2 button{color:#fff;min-height:126px}.grid2 i{display:block;font-style:normal;font-size:42px}
+.strip small,.grid2 small{display:block;font-size:12px;text-shadow:0 1px 3px #000a}</style>`);
