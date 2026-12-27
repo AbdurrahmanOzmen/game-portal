@@ -1,5 +1,5 @@
 GAMES.golge={name:'Gölge Ustası',icon:'🏮',sub:'Küpleri çevir, sureti bul',bg:'linear-gradient(135deg,#b3541e,#3b1f4a)',tune:[294,311,370,392,370,311,294,262],
-how:'Alttaki küpleri parmağınla çevir. Perdedeki gölge altın renkli surete oturunca bölüm biter. ↺ ↻ yan yatırır, ipucu doğru açıya yaklaştırır.',
+opts:[{k:'zor',t:'Hassasiyet',d:1,c:[[.8,'Kolay'],[.85,'Normal'],[.91,'Zor']]},{k:'kup',t:'Küp rengi',c:[[24,'Ahşap'],[190,'Turkuaz'],[345,'Nar']]}],how:'Alttaki küpleri parmağınla çevir. Perdedeki gölge altın renkli surete oturunca bölüm biter. ↺ ↻ yan yatırır, ipucu doğru açıya yaklaştırır.',
 start(el){el.innerHTML='<canvas width="400" height="640"></canvas><div class="row"><button class="alt" id="rl">↺</button><button id="ip">💡 İpucu</button><button class="alt" id="rr">↻</button></div>';
 const F=[['Lale','#.#.#|#####|#####|.###.|..#..|#.#.#|.###.'],['Balık','..##..#|.####.#|#######|.####.#|..##..#'],['Kedi','#...#..|#####..|#####..|.###..#|.######|..####.'],['Vapur','...#...|..##...|.####..|#######|.#####.'],['Deve','##.....|.#..##.|.#.####|.######|...####|...#..#'],['Cami','...#...|.#.#.#.|.#####.|#######|##.#.##'],['Çaydanlık','...#...|..###..|#.####.|#######|.####.#|.###...'],['Kuş','.....##|#...###|##.###.|.#####.|..###..|...#...']];
 const c=el.querySelector('canvas'),x=c.getContext('2d');let lv=load('golgelv',0),q,V,target,score,match,hints,win,t=0,drag,raf,last,name,dirty;
@@ -25,7 +25,7 @@ el.querySelector('#rl').onclick=()=>{turn(2,-.17);sfx('move');keep()};el.querySe
 el.querySelector('#ip').onclick=()=>{if(win)return;hints++;toward(.35);sfx('merge');keep()};
 const frame=now=>{raf=requestAnimationFrame(frame);const dt=$('#modal').style.display=='grid'?0:Math.min(.05,(now-(last||now))/1000);last=now;
 if(dirty)measure();
-if(!win){t+=dt;if(match>.85){win=.01;score=Math.max(1,3-hints-(t>60?1:0));record(lv+1);save('devam_golge',0);sfx('goal')}}else{win+=dt;toward(Math.min(1,dt*5))}
+if(!win){t+=dt;if(match>cfg.zor){win=.01;score=Math.max(1,3-hints-(t>60?1:0));record(lv+1);save('devam_golge',0);sfx('goal')}}else{win+=dt;toward(Math.min(1,dt*5))}
 const fl=1+Math.sin(now/130)*.02+Math.sin(now/370)*.02;
 x.fillStyle='#24140c';x.fillRect(0,0,400,640);
 const g=x.createRadialGradient(200,190,20,200,190,270*fl);g.addColorStop(0,'#fff3cf');g.addColorStop(.6,'#f2c879');g.addColorStop(1,'#8a4b23');x.fillStyle=g;x.fillRect(14,14,372,348);
@@ -34,8 +34,8 @@ x.globalAlpha=.55;x.drawImage(gold,0,0);
 shade(big,q,'#1c0d05');x.globalAlpha=.78;x.shadowColor='#1c0d05';x.shadowBlur=8;x.drawImage(big,0,0);x.shadowBlur=0;x.globalAlpha=1;
 const l=x.createRadialGradient(200,520,10,200,520,190);l.addColorStop(0,'#ffb34755');l.addColorStop(1,'#0000');x.fillStyle=l;x.fillRect(0,376,400,264);
 const list=[];for(const cu of cubes(q))for(const f of faces){const p=f.map(i=>cu[i]),m=[0,1,2].map(k=>(p[0][k]+p[2][k])/2),cen=[0,1,2].map(k=>cu.reduce((a,v)=>a+v[k],0)/8),nz=m[2]-cen[2];if(nz>0)list.push({p,z:m[2],l:28+nz*70+(cen[1]-m[1])*30})}
-list.sort((a,b)=>a.z-b.z);for(const f of list){poly(x,f.p,200,510,23);x.fillStyle=`hsl(24 65% ${f.l}%)`;x.fill();x.strokeStyle='#3a1a08';x.lineWidth=1.5;x.stroke()}
-x.fillStyle='#0008';x.fillRect(60,378,280,14);x.fillStyle=match>.7?'#4ef0b0':'#ffb347';x.fillRect(60,378,280*Math.min(1,match/.85),14);
+list.sort((a,b)=>a.z-b.z);for(const f of list){poly(x,f.p,200,510,23);x.fillStyle=`hsl(${cfg.kup} 65% ${f.l}%)`;x.fill();x.strokeStyle='#3a1a08';x.lineWidth=1.5;x.stroke()}
+x.fillStyle='#0008';x.fillRect(60,378,280,14);x.fillStyle=match>.7?'#4ef0b0':'#ffb347';x.fillRect(60,378,280*Math.min(1,match/cfg.zor),14);
 if(win>.6){x.fillStyle='#000c';x.fillRect(0,250,400,110);x.fillStyle='#ffe08a';x.textAlign='center';x.font='900 34px system-ui';x.fillText(`${name}! ${'⭐'.repeat(score)}`,200,300);x.font='700 17px system-ui';x.fillStyle='#fff';x.fillText('Sonraki suret için dokun',200,338)}
-$('#score').textContent=`Bölüm ${lv+1}　Uyum %${Math.min(100,Math.round(match/.85*100))}`};
+$('#score').textContent=`Bölüm ${lv+1}　Uyum %${Math.min(100,Math.round(match/cfg.zor*100))}`};
 level();raf=requestAnimationFrame(frame);return()=>{cancelAnimationFrame(raf);if(!win)keep()}}};

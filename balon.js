@@ -1,6 +1,6 @@
 GAMES.balon={name:'Balon Bahçesi',icon:'🫧',sub:'Nişan al, patlat',bg:'linear-gradient(135deg,#43cea2,#185a9d)',tune:[523,587,659,784,659,587,523,440],
 how:'Parmağınla nişan al, bırakınca atış yapılır. Aynı renkten 3 balon patlar, bağlantısı kopanlar düşer. Alttaki küçük balona dokunarak sıradakiyle değiştir. 5 boş atışta tavan iner.',
-opts:[{k:'mode',t:'Mod',c:[['bolum','Bölüm'],['sonsuz','Sonsuz']]}],
+opts:[{k:'mode',t:'Mod',c:[['bolum','Bölüm'],['sonsuz','Sonsuz']]},{k:'nisan',t:'Nişan çizgisi',c:[[90,'Uzun'],[25,'Kısa']]}],
 start(el){el.innerHTML='<canvas width="400" height="640"></canvas><div class="row"><button class="alt" id="bm"></button><button class="alt" id="rb"></button><button id="yn">Yeni oyun</button></div>';
 const c=el.querySelector('canvas'),x=c.getContext('2d'),R=Math.random,COL=['#ff4d6d','#ffd60a','#2ec4b6','#4895ef','#b5179e','#ff8c1a'],BOMB=6,RAIN=7;
 let g,par,top,now_,nxt,score,miss,shots,shot,ang,aim,state,parts,falls,texts,shake,raf,last,msg,lv=load('balonlv',1),pw=load('balonguc',[2,2]);
@@ -48,7 +48,7 @@ for(let i=0;i<18;i++){x.fillStyle='#ffffff14';x.beginPath();x.arc((i*97)%400,640
 shake=Math.max(0,shake-dt);x.save();x.translate((R()-.5)*shake*20,(R()-.5)*shake*20);
 x.fillStyle='#0006';x.fillRect(0,0,400,top);x.fillStyle='#fff6';x.fillRect(0,top-4,400,4);x.fillRect(0,535,400,2);
 all().forEach(([r,c,v])=>ball(v,...pos(r,c)));
-if(aim&&!shot){const s={x:200,y:590,vx:Math.cos(ang)*900,vy:Math.sin(ang)*900};for(let i=0;i<90;i++){if(step(s,.012))break;if(i%3==0){x.fillStyle=COL[now_]||'#fff';x.beginPath();x.arc(s.x,s.y,4,0,7);x.fill()}}}
+if(aim&&!shot){const s={x:200,y:590,vx:Math.cos(ang)*900,vy:Math.sin(ang)*900};for(let i=0;i<cfg.nisan;i++){if(step(s,.012))break;if(i%3==0){x.fillStyle=COL[now_]||'#fff';x.beginPath();x.arc(s.x,s.y,4,0,7);x.fill()}}}
 if(shot)ball(shot.v,shot.x,shot.y);else ball(now_,200,590,1.15);ball(nxt,110,608,.8);
 falls=falls.filter(p=>{p.vy+=900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ball(p.v,p.x,p.y);return p.y<660});
 parts=parts.filter(p=>{p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;x.globalAlpha=Math.max(0,p.l/.6);x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,5,0,7);x.fill();x.globalAlpha=1;return p.l>0});
@@ -56,5 +56,5 @@ x.textAlign='center';x.fillStyle='#fff';x.font='900 24px system-ui';texts=texts.
 x.restore();x.textAlign='center';x.font='800 17px system-ui';x.fillText(`Skor ${score}`,70,30);x.fillText(cfg.mode=='bolum'?`Bölüm ${lv}`:'Sonsuz',200,30);x.fillText('⚪'.repeat(5-miss),325,30);
 if(state!='play'){x.fillStyle='#000b';x.fillRect(0,250,400,130);x.fillStyle='#fff';x.font='900 30px system-ui';x.fillText(msg,200,305);x.font='700 18px system-ui';x.fillText('Devam için dokun',200,350)}
 bm.textContent='💣 '+pw[0];rb.textContent='🌈 '+pw[1];$('#score').textContent=`Rekor ${load('rekor_balon',0)}`};
-GAMES.balon.onOpt=load_;load_();raf=requestAnimationFrame(frame);
+GAMES.balon.onOpt=q=>{if(q=='mode')load_()};load_();raf=requestAnimationFrame(frame);
 return()=>{cancelAnimationFrame(raf);if(state=='play')keep()}}};

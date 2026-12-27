@@ -1,5 +1,5 @@
 GAMES.lokum={name:'Lokum Şöleni',icon:'🍬',sub:'Kaydır, üçle, patlat',bg:'linear-gradient(135deg,#d6336c,#5f3dc4)',tune:[523,659,698,784,698,659,587,523],
-how:'Yan yana iki taşı kaydırarak yer değiştir; aynı üçü patlar. Dörtlü bir sıra veya sütun temizleyen taş, beşli gökkuşağı tepsisi yapar. Hamlen bitmeden hedef puana ulaş.',
+opts:[{k:'tas',t:'Taş çeşidi',d:1,c:[[5,'5 (kolay)'],[6,'6 (normal)']]}],how:'Yan yana iki taşı kaydırarak yer değiştir; aynı üçü patlar. Dörtlü bir sıra veya sütun temizleyen taş, beşli gökkuşağı tepsisi yapar. Hamlen bitmeden hedef puana ulaş.',
 start(el){el.innerHTML='<canvas width="400" height="520"></canvas><button id="hm"></button>';const c=el.firstChild,x=c.getContext('2d'),R=Math.random,hm=$('#hm');
 let lv=load('lokumlv',1),g,score,moves,state,sel,from,ham,hammers,chain,last,raf,parts=[],msg;
 const spr=[0,1,2,3,4,5,6].map(i=>{const s=document.createElement('canvas');s.width=s.height=48;const y=s.getContext('2d');const o=(a,b,w,h,col)=>{y.fillStyle=col;y.beginPath();y.ellipse(a,b,w,h,0,0,7);y.fill()};
@@ -10,7 +10,7 @@ if(i==3){o(24,27,17,17,'#b8283c');y.fillStyle='#8a1a2b';y.beginPath();y.moveTo(1
 if(i==4){o(24,24,19,19,'#e6b422');o(24,24,15,15,'#fbe58a');y.strokeStyle='#e6b422';y.lineWidth=2;for(let k=0;k<6;k++){y.beginPath();y.moveTo(24,24);y.lineTo(24+15*Math.cos(k*1.047),24+15*Math.sin(k*1.047));y.stroke()}}
 if(i==5){y.fillStyle='#7a4b8f';y.beginPath();y.moveTo(24,4);y.bezierCurveTo(28,16,44,20,42,32);y.bezierCurveTo(38,48,10,48,6,32);y.bezierCurveTo(4,20,20,16,24,4);y.fill()}
 if(i==6){o(24,24,20,20,'#c9973b');['#e8739a','#8ab661','#62b6e8','#b8283c','#fbe58a','#7a4b8f'].forEach((q,k)=>o(24+11*Math.cos(k*1.047),24+11*Math.sin(k*1.047),5,5,q));o(24,24,5,5,'#fff')}else o(17,15,5,3,'#fff8');return s});
-const I=[...Array(8).keys()],mk=()=>({t:R()*6|0,s:0,ox:0,oy:0}),goal=()=>1500+lv*700;
+const I=[...Array(8).keys()],mk=()=>({t:R()*cfg.tas|0,s:0,ox:0,oy:0}),goal=()=>1500+lv*700;
 const runs=()=>{const out=[];for(const v of[0,1])for(const a of I){let run=[];for(let b=0;b<=8;b++){const p=b<8?(v?[b,a]:[a,b]):null,q=p&&g[p[0]][p[1]];if(run.length&&q&&q.t>=0&&q.t==g[run[0][0]][run[0][1]].t)run.push(p);else{if(run.length>2)out.push({run,v});run=q?[p]:[]}}}return out};
 const swapG=([a,b],[d,e])=>{[g[a][b],g[d][e]]=[g[d][e],g[a][b]]};
 const possible=()=>I.some(r=>I.some(k=>g[r][k].s==3||[[0,1],[1,0]].some(([dr,dc])=>{if(r+dr>7||k+dc>7)return false;swapG([r,k],[r+dr,k+dc]);const n=runs().length;swapG([r,k],[r+dr,k+dc]);return n})));
@@ -44,4 +44,4 @@ g.forEach((r,i)=>r.forEach((p,j)=>{const a=8+j*48,b=110+i*48;box(a+2,b+2,44,44,1
 parts=parts.filter(p=>{p.l-=dt;p.vy+=600*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;box(p.x,p.y,6,6,3,p.c);return p.l>0});
 if(msg){box(60,270,280,48,14,'#000c');txt(msg,200,302,22)}if(state=='win'||state=='lose')txt('Devam için dokun',200,345,17);
 hm.textContent=ham?'Kırılacak taşa dokun':`🔨 Çekiç ${hammers}`;$('#score').textContent=`Rekor ${load('rekor_lokum',0)}`};
-reset();raf=requestAnimationFrame(frame);return()=>cancelAnimationFrame(raf)}};
+GAMES.lokum.onOpt=reset;reset();raf=requestAnimationFrame(frame);return()=>cancelAnimationFrame(raf)}};

@@ -1,12 +1,12 @@
 GAMES.kosu={name:'Simitçi Kaçışı',icon:'🥯',sub:'Zabıtadan kaç, simit topla',bg:'linear-gradient(135deg,#ff7e5f,#6a3093)',how:'Sağa sola kaydır: şerit değiştir. Yukarı: zıpla. Aşağı: kay. Tramvaydan kaç, tezgâhın üstünden atla, tentenin altından kay. Mıknatıs simit çeker, mavi kalkan bir çarpmayı affeder. Turuncu rampadan tramvayın üstüne çık. Yandan hafif çarparsan sendelersin; 8 saniye içinde yine çarparsan yakalanırsın.',
 tune:[294,311,370,392,440,392,370,311,294,370,440,466,440,392,370,294],
-opts:[{k:'sky',t:'Vakit',d:1,c:[['#8fd3ff','Gündüz'],['#f2a477','Gün batımı'],['#141c3d','Gece']]}],
+opts:[{k:'zor',t:'Hız',d:1,c:[[.85,'Rahat'],[1,'Normal'],[1.2,'Hızlı']]},{k:'golge',t:'Gölgeler (kapatınca akıcılaşır)',c:[[1,'Açık'],[0,'Kapalı']]},{k:'sky',t:'Vakit',d:1,c:[['#8fd3ff','Gündüz'],['#f2a477','Gün batımı'],['#141c3d','Gece']]}],
 start(el){el.innerHTML='<div style="position:relative;height:68dvh;border-radius:18px;overflow:hidden;touch-action:none"><div id="ov" style="position:absolute;inset:0;display:grid;place-content:center;text-align:center;font:900 26px system-ui;text-shadow:0 3px 8px #000;pointer-events:none"></div></div>';
 scrollTo(0,0);const box=el.firstChild,bs=document.body.style;box.style.height=Math.round(innerHeight*.64)+'px';bs.position='fixed';bs.top=bs.left=bs.right='0';bs.overflow='hidden';box.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 const ov=$('#ov'),T=THREE,R=Math.random,W=box.clientWidth,H=box.clientHeight;
 const ren=new T.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.setSize(W,H);ren.shadowMap.enabled=true;box.prepend(ren.domElement);const pw=box.appendChild(document.createElement('div'));pw.style.cssText='position:absolute;top:8px;left:8px;right:8px;pointer-events:none';
 const sc=new T.Scene(),cam=new T.PerspectiveCamera(62,W/H,.1,200),amb=new T.HemisphereLight(0xffffff,0x554433,.75),sun=new T.DirectionalLight(0xfff0d0,.8);sun.position.set(8,18,6);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-14,right:14,top:30,bottom:-10});sun.shadow.mapSize.set(1024,1024);sc.add(amb,sun);
-const sky=()=>{sc.background=new T.Color(cfg.sky);sc.fog=new T.Fog(cfg.sky,35,110);const n=cfg.sky=='#141c3d';amb.intensity=n?.4:.75;sun.intensity=n?.35:.8};sky();GAMES.kosu.onOpt=sky;
+const sky=()=>{sun.castShadow=cfg.golge!==0;sc.background=new T.Color(cfg.sky);sc.fog=new T.Fog(cfg.sky,35,110);const n=cfg.sky=='#141c3d';amb.intensity=n?.4:.75;sun.intensity=n?.35:.8};sky();GAMES.kosu.onOpt=sky;
 const M={},mat=c=>M[c]||=new T.MeshLambertMaterial({color:c});
 const add=(g,c,x,y,z,p=sc)=>{const m=new T.Mesh(g,typeof c=='object'?c:mat(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m};
 const B=(w,h,d,c,x,y,z,p)=>add(new T.BoxGeometry(w,h,d),c,x,y,z,p),C=(a,b,h,c,x,y,z,p)=>add(new T.CylinderGeometry(a,b,h,12),c,x,y,z,p),S=(r,c,x,y,z,p)=>add(new T.SphereGeometry(r,14,10),c,x,y,z,p);
@@ -78,7 +78,7 @@ GAMES.kosu.revive=()=>{if(wallet()<30)return;bank(-30);items.forEach(o=>sc.remov
 const balls=new T.Group();sc.add(balls);for(let i=0;i<5;i++){S(.42,['#ff4d6d','#ffd60a','#4cc9f0','#06d6a0','#b5179e'][i],(i-2)*.55,3.7+(i%2)*.45,0,balls);C(.015,.015,1.5,'#eeeeee',(i-2)*.25,2.8,0,balls)}
 const kart=new T.Group();sc.add(kart);B(1.1,.14,1.6,'#c98f3d',0,.1,0,kart);for(const a of[-.55,.55])for(const z of[-.6,.6])S(.14,'#444444',a,.1,z,kart);
 let raf,last;const frame=now=>{raf=requestAnimationFrame(frame);const dt=$('#modal').style.display=='grid'?0:Math.min(.05,(now-(last||now))/1000);last=now;
-if(state=='run'){t+=dt;speed=Math.min(34,18+t*.22);const m=speed*dt*(cart>0?1.35:1);dist+=m;extra(dt,m);gap-=m;magnet-=dt;if(fly>0&&fly<=dt)shield=Math.max(shield,2.5);fly=Math.max(0,fly-dt);cart=Math.max(0,cart-dt);spring=Math.max(0,spring-dt);rt-=dt;fever=Math.max(0,fever-dt);shield=Math.max(0,shield-dt);stumble=Math.max(0,stumble-dt);slide=Math.max(0,slide-dt);if(gap<0){gap=Math.max(13,18-dist/400)+speed*.3;row()}
+if(state=='run'){t+=dt;speed=Math.min(34,18+t*.22);const m=speed*dt*(cart>0?1.35:1)*cfg.zor;dist+=m;extra(dt,m);gap-=m;magnet-=dt;if(fly>0&&fly<=dt)shield=Math.max(shield,2.5);fly=Math.max(0,fly-dt);cart=Math.max(0,cart-dt);spring=Math.max(0,spring-dt);rt-=dt;fever=Math.max(0,fever-dt);shield=Math.max(0,shield-dt);stumble=Math.max(0,stumble-dt);slide=Math.max(0,slide-dt);if(gap<0){gap=Math.max(13,18-dist/400)+speed*.3;row()}
 road.offset.y+=m*60/160;houses.forEach(h=>{h.position.z+=m;if(h.position.z>10)h.position.z-=96});
 if(fly>0){y+=(7-y)*Math.min(1,dt*3);vy=0}else{vy-=28*dt;y+=vy*dt;if(y<=floor){y=floor;vy=0;dj=0}}
 foot+=dt*speed*.55;if(foot>Math.PI){foot-=Math.PI;if(y<=floor&&!slide)noise(.07,350,cfg.s*.7,'lowpass')}

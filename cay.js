@@ -1,5 +1,5 @@
 GAMES.cay={name:'Çay Ocağı',icon:'🫖',sub:'Demle, dökmeden yetiştir',bg:'linear-gradient(135deg,#8d0801,#d4811f)',tune:[440,466,554,587,554,466,440,392],
-how:'DEM ve SU düğmelerini basılı tutarak bardağı doldur; müşterinin istediği rengi tuttur. Bardağa dokununca tepsiye geçer. Tepsiyi sürükleyip masaya götür. Hızlı ya da ani hareket edersen çay dökülür.',
+opts:[{k:'zor',t:'Dökülme',d:1,c:[[1.3,'Az dökülür'],[1,'Normal'],[.75,'Hassas']]}],how:'DEM ve SU düğmelerini basılı tutarak bardağı doldur; müşterinin istediği rengi tuttur. Bardağa dokununca tepsiye geçer. Tepsiyi sürükleyip masaya götür. Hızlı ya da ani hareket edersen çay dökülür.',
 start(el){el.innerHTML='<canvas width="400" height="640"></canvas>';const c=el.firstChild,x=c.getContext('2d'),R=Math.random,T=[[95,150],[305,150],[95,310],[305,310]],NAMES={.25:'Açık',.5:'Tavşan kanı',.75:'Demli'};
 let up=load('cayup',[0,0,0]),st,lv=load('caylv',0),off,cust,tray,pos,vel,sl,sv,cup,hold,drag,money,hearts,time,spawn,state,parts,note,nt=0,snd=0,raf,last;
 const goal=()=>90+lv*35,say=s=>{note=s;nt=1.6},empty=()=>({d:0,w:0}),lvl=g=>g.d+g.w,str=g=>g.d/(lvl(g)||1),color=s=>`hsl(${34-s*26} 92% ${64-s*40}%)`;
@@ -20,7 +20,7 @@ if(spawn<0){const f=[0,1,2,3].filter(i=>!cust[i]);if(f.length){const i=f[R()*f.l
 cust.forEach((k,i)=>{if(k){k.p-=dt;k.no-=dt;if(k.p<0){cust[i]=null;hearts--;sfx('miss');say('Müşteri kalktı!')}}});
 const to=drag||[310,495],old=[...vel];for(let i=0;i<2;i++){const v=(to[i]-pos[i])*(drag?9:6);vel[i]+=(v-vel[i])*Math.min(1,dt*10);pos[i]+=vel[i]*dt}
 const acc=drag?(vel[0]-old[0]+(vel[1]-old[1])*.6)/dt:0;sv+=(-70*sl-7*sv-acc*.022)*dt;sl+=sv*dt;sl=Math.max(-1.8,Math.min(1.8,sl));
-if(drag&&Math.abs(sl)>1+up[1]*.15&&tray.length){for(const g of tray){const k=Math.max(0,1-(Math.abs(sl)-1)*dt*1.4/(lvl(g)||1));g.d*=k;g.w*=k}parts.push({x:pos[0]+Math.sign(sl)*50+(R()-.5)*60,y:pos[1]-30,vx:sl*90,vy:-80*R(),l:.7});if((snd-=dt)<0){snd=.15;noise(.15,1400,cfg.s)}}
+if(drag&&Math.abs(sl)>cfg.zor+up[1]*.15&&tray.length){for(const g of tray){const k=Math.max(0,1-Math.max(0,Math.abs(sl)-cfg.zor)*dt*1.4/(lvl(g)||1));g.d*=k;g.w*=k}parts.push({x:pos[0]+Math.sign(sl)*50+(R()-.5)*60,y:pos[1]-30,vx:sl*90,vy:-80*R(),l:.7});if((snd-=dt)<0){snd=.15;noise(.15,1400,cfg.s)}}
 if(drag)cust.forEach((k,i)=>{if(!k||!tray.length||Math.hypot(pos[0]-T[i][0],pos[1]-T[i][1]-35)>62)return;let b=0;tray.forEach((g,j)=>{if(Math.abs(str(g)-k.want)<Math.abs(str(tray[b])-k.want))b=j});const g=tray[b],d=Math.abs(str(g)-k.want);
 if(d<.13&&lvl(g)>.35){const m=Math.round(10+(1-d/.13)*10+Math.min(1,lvl(g)/.85)*8+k.p/k.max*7);money+=m;tray.splice(b,1);cust[i]=null;clink();sfx('merge');say(`Eline sağlık! +${m}₺`)}else if(k.no<=0){k.no=2;sfx('move');say(lvl(g)<=.35?'Bardak yarım kalmış!':'Bu benim çayım değil!')}});
 if(money>=goal()){state='win';sfx('goal')}else if(hearts<=0||time<=0){state='lose';sfx('miss')}if(state!='play'){record(money);hold=drag=null}};

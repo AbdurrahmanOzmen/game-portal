@@ -1,5 +1,5 @@
 GAMES.vapur={name:'Vapur Kaptanı',icon:'⛴️',sub:'Boğazda yolcu taşı',bg:'linear-gradient(135deg,#2193b0,#0b3866)',tune:[392,494,587,494,523,440,392,330],
-how:'Vapurdan başlayıp parmağınla rota çiz. Yolcunun rengi gideceği iskeledir. Tankerlere çarpma, iskelede 8 kişiden fazla biriktirme. 3. günden sonra sis çöker.',
+opts:[{k:'hiz',t:'Vapur hızı',d:1,c:[[55,'Sakin'],[70,'Normal'],[95,'Hızlı']]}],how:'Vapurdan başlayıp parmağınla rota çiz. Yolcunun rengi gideceği iskeledir. Tankerlere çarpma, iskelede 8 kişiden fazla biriktirme. 3. günden sonra sis çöker.',
 start(el){el.innerHTML='<canvas width="400" height="640"></canvas>';const c=el.firstChild,x=c.getContext('2d'),R=Math.random,fog=document.createElement('canvas');fog.width=400;fog.height=640;const fx=fog.getContext('2d');
 const P=[['Beşiktaş',52,170,'#ff4d6d'],['Eminönü',52,480,'#ffd60a'],['Üsküdar',348,240,'#4ef0b0'],['Kadıköy',348,520,'#c77dff']];
 let lv=load('vapurlv',0),F,T,wait,lives,got,total=0,spawn,ts,t,state,sel,raf,last;
@@ -15,7 +15,7 @@ const update=dt=>{t+=dt;spawn-=dt;ts-=dt;
 if(spawn<0){spawn=Math.max(1.6,4-lv*.3);const i=R()*4|0;wait[i].push((i+1+(R()*3|0))%4);if(wait[i].length>8){wait[i].length=4;hurt()}}
 if(ts<0){ts=Math.max(4.5,10-lv);const d=R()<.5?1:-1;T.push({x:135+R()*130,y:d>0?-70:710,d})}
 T.forEach(k=>k.y+=k.d*(32+lv*3)*dt);T=T.filter(k=>k.y>-90&&k.y<730&&!k.hit);
-for(const f of F){const g=f.path[0];if(g){const dx=g[0]-f.x,dy=g[1]-f.y,d=Math.hypot(dx,dy),m=70*dt;f.a=Math.atan2(dy,dx);if(d<=m){f.x=g[0];f.y=g[1];f.path.shift()}else{f.x+=dx/d*m;f.y+=dy/d*m}}
+for(const f of F){const g=f.path[0];if(g){const dx=g[0]-f.x,dy=g[1]-f.y,d=Math.hypot(dx,dy),m=cfg.hiz*dt;f.a=Math.atan2(dy,dx);if(d<=m){f.x=g[0];f.y=g[1];f.path.shift()}else{f.x+=dx/d*m;f.y+=dy/d*m}}
 const i=P.findIndex(p=>near([f.x,f.y],dock(p),26));
 if(i<0)f.y=Math.min(610,f.y+5*dt);else{const n=f.load.filter(v=>v==i).length;if(n){f.load=f.load.filter(v=>v!=i);got+=n;total+=n;record(total);sfx('merge')}while(f.load.length<6&&wait[i].length){f.load.push(wait[i].shift());sfx('move')}}
 for(const k of T)if(Math.abs(f.x-k.x)<25&&Math.abs(f.y-k.y)<62){k.hit=1;f.path=[];f.x=f.x<200?95:305;hurt()}}
