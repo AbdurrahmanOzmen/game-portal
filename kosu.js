@@ -28,7 +28,7 @@ const noise=(d,f,v,type='bandpass',to=f)=>{if(!ac||!v)return;const t=ac.currentT
 const whistle=()=>{for(let i=0;i<9;i++)tone(i%2?2250:2400,.06,cfg.s*.6,'square',i*.045)};
 let prev,floor,stumble,shake,camY,items=[],state='ready',lane,x,y,vy,slide,dist,simit,speed,gap,magnet,shield,t,dead,beat,bi,foot;
 const bubble=add(new T.SphereGeometry(1.3,16,12),new T.MeshBasicMaterial({color:'#4cc9f0',transparent:true,opacity:.25}),0,1,0);
-const reset=()=>{items.forEach(o=>sc.remove(o.g));items=[];lane=prev=1;floor=stumble=shake=camY=shield=0;x=y=vy=slide=dist=simit=magnet=t=dead=beat=bi=foot=0;speed=13;gap=10;state='ready';paid=0;gt=12;zone(0);bird.visible=false;ov.innerHTML='Başlamak için dokun'};
+const reset=()=>{items.forEach(o=>sc.remove(o.g));items=[];lane=prev=1;floor=stumble=shake=camY=shield=0;x=y=vy=slide=dist=simit=magnet=t=dead=beat=bi=foot=0;speed=13;gap=10;state='ready';paid=fm=fever=streak=0;gt=12;zone(0);bird.visible=false;ov.innerHTML='Başlamak için dokun'};
 const item=(type,l,z,h=0)=>{const g=new T.Group();g.position.set((l-1)*2.4,h,z);sc.add(g);
 if(type=='tram'||type=='ramp'){B(2,1.9,7,type=='ramp'?'#1f6f8b':'#b3202a',0,1.25,0,g);B(2.1,.22,7.2,'#f1e3c2',0,2.31,0,g);for(let i=-2;i<3;i++)B(2.04,.7,.9,'#22384f',0,1.6,i*1.3,g);for(const q of[-.6,.6])S(.14,new T.MeshBasicMaterial({color:'#fff3a0'}),q,.7,3.52,g);if(type=='ramp'){B(1.9,.16,5,'#e8821e',0,1.15,5.8,g).rotation.x=.503;for(let i=1;i<6;i++)B(1.9,.08,.14,'#ffd166',0,2.47-i*.4,3.6+i*.73,g)}}
 else if(type=='stall'){B(2,.7,1,'#8a5a2b',0,.45,0,g);for(let i=0;i<10;i++)S(.17,i%2?'#f08c1e':'#d7263d',-.75+(i%5)*.37,.9,i<5?-.2:.2,g)}
@@ -40,13 +40,13 @@ const row=()=>{const safe=R()*3|0,tr=R()<.4?R()*3|0:-1;for(let l=0;l<3;l++)if(l!
 if(tr>=0){item('ramp',tr,-95);item('tram',tr,-102.2);for(let i=0;i<6;i++)item('simit',tr,-94-i*2,2.4);gap+=14}
 if(tr!=safe){if(R()<.1)item(R()<.5?'mag':'kalkan',safe,-95);else for(let i=0;i<5;i++)item('simit',safe,-90-i*2)}};
 const act=d=>{if(state=='ready'){state='run';ov.innerHTML='';whistle();return}if(state=='over'){reset();return}if(state!='run')return;
-if(d<2)prev=lane;if(d==0&&lane>0)lane--;if(d==1&&lane<2)lane++;if(d==2&&y<=floor+.05){vy=9.5;slide=0;noise(.3,500,cfg.s,'bandpass',2200)}if(d==3){if(y>floor+.05)vy=-16;slide=.7;noise(.4,1500,cfg.s,'lowpass',200)}};
+if(d<2)prev=lane;if(d==0&&lane>0)lane--;if(d==1&&lane<2)lane++;if(d<2&&prev!=lane&&items.some(o=>{const z=o.g.position.z,tr=o.type=='tram'||o.type=='ramp';return(tr||o.type=='stall'||o.type=='tente')&&!o.near&&Math.abs(o.g.position.x-(prev-1)*2.4)<1&&z>(tr?-10:-6)&&z<(tr?-3.6:-.6)&&(o.near=1)})){streak=Math.min(5,streak+1);simit+=streak;say(`⚡ Kıl payı ×${streak}: +${streak} simit`);tone(1568,.2,cfg.s,'sine')}if(d==2&&y<=floor+.05){vy=9.5;slide=0;noise(.3,500,cfg.s,'bandpass',2200)}if(d==3){if(y>floor+.05)vy=-16;slide=.7;noise(.4,1500,cfg.s,'lowpass',200)}};
 let s0;box.onpointerdown=e=>{if(e.target.tagName=='BUTTON')return;s0=[e.clientX,e.clientY];box.setPointerCapture(e.pointerId)};
 box.onpointermove=e=>{if(!s0)return;const a=e.clientX-s0[0],b=e.clientY-s0[1];if(Math.max(Math.abs(a),Math.abs(b))>24){s0=null;act(Math.abs(a)>Math.abs(b)?(a<0?0:1):(b<0?2:3))}};
 box.onpointerup=()=>{if(s0){s0=null;if(state!='run')act()}};
 const key=e=>{const d=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key);if(d>=0){e.preventDefault();act(d)}};addEventListener('keydown',key);
 const wallet=()=>load('cuzdan',0),bank=n=>save('cuzdan',wallet()+n);
-let paid=0,gt=12,zn=0,note='',tm=0,sec=0,up=load('yuk',[0,0]),q=load('gorev',[[0,0],[0,0],[0,0]]);
+let fm=0,fever=0,streak=0,paid=0,gt=12,zn=0,note='',tm=0,sec=0,up=load('yuk',[0,0]),q=load('gorev',[[0,0],[0,0],[0,0]]);
 const say=a=>{note=a;tm=2.5},Q=[['Tek koşuda metre',500],['Toplam simit',30],['Martıdan kaç',3]];
 const task=(i,v,abs)=>{const a=q[i];a[1]=abs?v:a[1]+v;if(a[1]>=Q[i][1]*(a[0]+1)){const w=25*(a[0]+1);bank(w);say(`🎯 Görev tamam! +${w} simit`);a[0]++;a[1]=0;sfx('goal');save('gorev',q)}if(!abs)save('gorev',q)};
 const water=add(new T.PlaneGeometry(200,240),'#2a6f97',0,-2,-80);water.rotation.x=-1.5708;
@@ -67,20 +67,20 @@ md.onclick=e=>{const k=e.target.dataset.b;if(!k)return;const i=+k[1];if(k[0]=='u
 const sb=el.appendChild(document.createElement('button'));sb.textContent='🛒 Dükkân ve görevler';sb.onclick=shop;
 GAMES.kosu.revive=()=>{if(wallet()<30)return;bank(-30);items.forEach(o=>sc.remove(o.g));items=[];state='run';dead=stumble=y=vy=floor=0;shield=2;gap=20;bird.visible=false;ov.innerHTML=''};
 let raf,last;const frame=now=>{raf=requestAnimationFrame(frame);const dt=$('#modal').style.display=='grid'?0:Math.min(.05,(now-(last||now))/1000);last=now;
-if(state=='run'){t+=dt;speed=Math.min(32,13+t*.22);const m=speed*dt;dist+=m;extra(dt,m);gap-=m;magnet-=dt;shield=Math.max(0,shield-dt);stumble=Math.max(0,stumble-dt);slide=Math.max(0,slide-dt);if(gap<0){gap=17+speed*.3;row()}
+if(state=='run'){t+=dt;speed=Math.min(32,13+t*.22);const m=speed*dt;dist+=m;extra(dt,m);gap-=m;magnet-=dt;fever=Math.max(0,fever-dt);shield=Math.max(0,shield-dt);stumble=Math.max(0,stumble-dt);slide=Math.max(0,slide-dt);if(gap<0){gap=17+speed*.3;row()}
 road.offset.y+=m*60/160;houses.forEach(h=>{h.position.z+=m;if(h.position.z>10)h.position.z-=96});
 vy-=28*dt;y+=vy*dt;if(y<=floor){y=floor;vy=0}
 foot+=dt*speed*.55;if(foot>Math.PI){foot-=Math.PI;if(y<=floor&&!slide)noise(.07,350,cfg.s*.7,'lowpass')}
 beat+=dt;if(beat>.23){beat=0;const p=[1,0,2,0,1,1,2,0][bi++%8];if(p==1)tone(85,.2,cfg.m*2,'sine');if(p==2)noise(.06,3200,cfg.m)}
 let f=0;for(const o of items){const p=o.g.position;p.z+=m;
 if(o.type=='simit'||o.type=='mag'||o.type=='kalkan'){o.g.rotation.y+=dt*4;if(magnet>0&&o.type=='simit'&&p.z>-12){p.x+=(x-p.x)*dt*10;p.y+=(y-p.y)*dt*10;p.z+=m}
-if(Math.abs(p.z)<1&&Math.abs(p.x-x)<1&&Math.abs(y-p.y)<1.5){o.gone=1;if(o.type=='simit'){simit++;task(1,1);tone(1319,.12,cfg.s,'sine');tone(1976,.3,cfg.s*.7,'sine',.05)}else{sfx('merge');o.type=='mag'?magnet=8+2*up[0]:shield=10+3*up[1]}}}
+if(Math.abs(p.z)<1&&Math.abs(p.x-x)<1&&Math.abs(y-p.y)<1.5){o.gone=1;if(o.type=='simit'){simit++;task(1,1);if(fever>0)simit++;else if(++fm>=25){fm=0;fever=6;say('🔥 Fırın Ateşi! Engelleri yık, simit 2 kat');sfx('goal')}tone(1319,.12,cfg.s,'sine');tone(1976,.3,cfg.s*.7,'sine',.05)}else{sfx('merge');o.type=='mag'?magnet=8+2*up[0]:shield=10+3*up[1]}}}
 else{if(o.type=='tram'&&!o.bell&&p.z>-35){o.bell=1;tone(988,.5,cfg.s*.5,'sine');tone(988,.5,cfg.s*.5,'sine',.25)}
 const near=Math.abs(p.x-x)<1.2,d=-p.z,train=o.type=='tram'||o.type=='ramp';let hit=false;
 if(train){const h=!near?0:d>=-3.6&&d<=3.6?2.42:o.type=='ramp'&&d>3.6&&d<8?2.42*(8-d)/4.4:0;if(h){if(y<h-.7)hit=true;else f=Math.max(f,h)}}
 else hit=near&&Math.abs(d)<.6&&(o.type=='stall'?y<.85:y<1.9&&(!slide||y>.4));
-if(hit&&t>(o.safe||0)){const soft=prev!=lane&&Math.abs(p.x-x)>.45&&Math.abs(p.x-(lane-1)*2.4)<1||o.type=='stall'&&y>.35;o.safe=t+.7;noise(.5,1200,cfg.s*1.4,'lowpass',80);tone(65,.4,cfg.s*2,'sine');shake=.45;
-if(shield){shield=0;if(soft&&train)lane=prev;else o.gone=1}else if(soft&&!stumble){stumble=5;if(train)lane=prev;whistle()}else{state='dead';whistle();break}}}
+if(hit&&fever>0){o.gone=1;shake=.15;sfx('kick')}else if(hit&&t>(o.safe||0)){const soft=prev!=lane&&Math.abs(p.x-x)>.45&&Math.abs(p.x-(lane-1)*2.4)<1||o.type=='stall'&&y>.35;o.safe=t+.7;noise(.5,1200,cfg.s*1.4,'lowpass',80);tone(65,.4,cfg.s*2,'sine');shake=.45;
+if(shield){shield=0;if(soft&&train)lane=prev;else o.gone=1}else if(soft&&!stumble){stumble=5;streak=0;if(train)lane=prev;whistle()}else{state='dead';whistle();break}}}
 if(p.z>9)o.gone=1}
 floor=f;items=items.filter(o=>o.gone?(o.g.traverse(q=>q.geometry?.dispose()),sc.remove(o.g),false):true)}
 if(state=='dead'){dead+=dt;if(dead>1.3){state='over';const p=Math.floor(dist)+simit*10;record(p);bank(simit-paid);paid=simit;save('devam_kosu',0);ov.innerHTML=`Zabıta yakaladı!<br>Skor ${p}<br><small>Tekrar için dokun</small>${wallet()>=30?'<br><button style="pointer-events:auto" onclick="GAMES.kosu.revive()">30 simitle devam et</button>':''}`}}
@@ -90,6 +90,6 @@ if(state=='run'){run(me,t*speed*.55);if(y>floor+.05)me.leg[0].rotation.x=1.1,me.
 const cz=state=='dead'||state=='over'?Math.max(1.4,6-dead*5):stumble?2.2+Math.max(0,1-stumble)*6:2.2+t*2.5;cop.g.visible=cz<7;cop.g.position.set(x+1.15,0,cz);run(cop,state=='over'?0:now/85);
 bubble.visible=shield>0;bubble.position.set(x,y+1.1,0);
 shake=Math.max(0,shake-dt);camY+=(floor-camY)*Math.min(1,dt*3);cam.position.set(x*.55+(dt?Math.sin(now/22)*shake*.4:0),4.3+camY*.8,6.2);cam.lookAt(x*.75,1.3+camY*.7,-6);
-$('#score').style.whiteSpace='nowrap';$('#score').textContent=`${Math.floor(dist)} m　🥯 ${simit}`;pw.innerHTML=[['🧲 Mıknatıs',magnet,8+2*up[0],'#e63946'],['🛡️ Kalkan',shield,10+3*up[1],'#4cc9f0'],['⚠️ Zabıta yakında',stumble,5,'#ffb938']].map(([n,v,m,c])=>v>0?`<div style="background:#000a;border-radius:10px;padding:5px 9px;margin-bottom:6px;font:800 13px system-ui">${n}: ${Math.ceil(v)} sn<div style="height:6px;background:${c};width:${v/m*100}%"></div></div>`:'').join('')+(tm>0?`<div style="background:#000c;border-radius:10px;padding:8px;text-align:center;font:800 15px system-ui">${note}</div>`:'');ren.render(sc,cam)};
+$('#score').style.whiteSpace='nowrap';$('#score').textContent=`${Math.floor(dist)} m　🥯 ${simit}　🔥${fm}/25`;pw.innerHTML=[['🔥 Fırın Ateşi',fever,6,'#ff7a00'],['🧲 Mıknatıs',magnet,8+2*up[0],'#e63946'],['🛡️ Kalkan',shield,10+3*up[1],'#4cc9f0'],['⚠️ Zabıta yakında',stumble,5,'#ffb938']].map(([n,v,m,c])=>v>0?`<div style="background:#000a;border-radius:10px;padding:5px 9px;margin-bottom:6px;font:800 13px system-ui">${n}: ${Math.ceil(v)} sn<div style="height:6px;background:${c};width:${v/m*100}%"></div></div>`:'').join('')+(tm>0?`<div style="background:#000c;border-radius:10px;padding:8px;text-align:center;font:800 15px system-ui">${note}</div>`:'');ren.render(sc,cam)};
 reset();const z=load('devam_kosu');if(z){[dist,simit,t,paid]=z;ov.innerHTML='Kaldığın yerden devam<br><small>Dokun</small>'}raf=requestAnimationFrame(frame);
 return()=>{bs.position=bs.top=bs.left=bs.right=bs.overflow='';if(state=='run')save('devam_kosu',[dist,simit,t,paid]);else if(state=='dead')save('devam_kosu',0);cancelAnimationFrame(raf);removeEventListener('keydown',key);ren.dispose();ren.forceContextLoss()}}};
