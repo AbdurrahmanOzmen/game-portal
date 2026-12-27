@@ -6,7 +6,7 @@ const hud=t=>{save('devam_2048',[N,score,tiles.map(q=>[q.v,q.r,q.c])]);$('#score
 const paint=t=>{const b=t.el.firstChild,l=Math.log2(t.v);b.textContent=t.v;b.style.background=`hsl(${(52-l*24+360)%360} 85% ${l<3?72:56}%)`;b.style.color=l<3?'#4a3418':'#fff';b.style.fontSize=`${(String(t.v).length>3?28:40)/N}cqw`;t.el.style.transform=`translate(${t.c*100}%,${t.r*100}%)`};
 const make=(v,r,c)=>{const e=document.createElement('div');e.className='t';e.style.width=e.style.height=100/N+'%';e.innerHTML='<b></b>';grid.append(e);const t={v,r,c,el:e};tiles.push(t);paint(t)};
 const at=(r,c)=>tiles.find(t=>t.r==r&&t.c==c);
-const add=()=>{const f=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!at(r,c))f.push([r,c]);if(f.length)make(Math.random()<.9?2:4,...f[Math.random()*f.length|0])};
+const add=()=>{const f=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!at(r,c))f.push([r,c]);if(f.length)make(((r,m)=>m>=128&&r<.08?8:r<.32?4:2)(Math.random(),Math.max(0,...tiles.map(q=>q.v))),...f[Math.random()*f.length|0])};
 const set=a=>{grid.innerHTML='';tiles=[];a.forEach(x=>make(...x))};
 const reset=()=>{clearTimeout(tm);busy=false;N=cfg.n;score=0;prev=null;set([]);add();add();hud()};
 const stuck=()=>tiles.length==N*N&&tiles.every(t=>[at(t.r,t.c+1),at(t.r+1,t.c)].every(o=>!o||o.v!=t.v));
