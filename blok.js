@@ -20,7 +20,8 @@ const snap=()=>JSON.parse(JSON.stringify({g,tray,hold,score,combo,moves,left})),
 const say=s=>{msg.innerHTML=s;mt=1.4},gems=()=>g.flat().filter(c=>c&&c.s==3).length;
 const fits=(p,x,y)=>p.k.every(([a,b])=>x+a>=0&&y+b>=0&&x+a<N&&y+b<N&&!g[y+b][x+a]);
 const any=p=>g.some((r,y)=>r.some((_,x)=>fits(p,x,y)));
-const end=(win,s)=>{over=true;msg.innerHTML=s+'<br>Skor '+score;record(score);st.games++;save('blokst',st);save(key(),0);sfx(win?'goal':'miss');if(win&&cfg.mode=='bolum')save('bloklvl',++lvl)};
+const end=(win,s)=>{over=true;msg.innerHTML=s+'<br>Skor '+score;record(score);st.games++;save('blokst',st);save(key(),0);sfx(win?'goal':'miss');if(win&&cfg.mode=='bolum'){const y=load('blokyildiz',{});y[lvl]=Math.max(y[lvl]||0,1+(moves>=4)+(moves>=8));save('blokyildiz',y);lvl++;save('bloklvl',Math.max(load('bloklvl',1),lvl))}};
+const addMap=()=>{const y=load('blokyildiz',{});$('#modal .card').insertAdjacentHTML('afterbegin',`<h2>Bölüm haritası</h2><div class="opt">${[...Array(load('bloklvl',1))].map((_,i)=>`<button class="alt" data-l="${i+1}">${i+1}<br>${'★'.repeat(y[i+1]||0)||'·'}</button>`).join('')}</div>`);$('#modal').onclick=e=>{const l=e.target.dataset.l;if(!l)return;lvl=+l;cfg.mode='bolum';reset();save(key(),snap());draw();$('#modal').style.display='none'}};
 const task=(i,v)=>{const a=q[i];a[1]+=v;if(a[1]>=[10,1,3][i]*(a[0]+1)){jk[i]++;a[0]++;a[1]=0;save('joker',jk);say('🎯 Görev tamam! +1 joker')}save('blokq',q)};
 const check=()=>{if(tray.every(p=>!p))tray=[piece(),piece(),piece()];
 if(goalMode()&&!gems())return end(true,'Kazandın!');if(goalMode()&&moves<=0)return end(false,'Hamle bitti');
@@ -56,7 +57,7 @@ dom.onpointermove=e=>{if(drag){const p=at(e);drag.x=p.x;drag.z=p.z;draw()}};
 dom.onpointerup=dom.onpointercancel=()=>{if(!drag)return;const{i,p,z}=drag,[x,y]=target(),before=snap();
 if(i<3&&drag.x>N/4&&z>N/2+1.9){tray[i]=hold;hold=p;prev=before;check()}else if(fits(p,x,y)){prev=before;if(i==3)hold=null;else tray[i]=null;place(p,x,y);check()}drag=null;draw()};
 el.onclick=e=>{const j=e.target.dataset.j;if(e.target.id=='nw'){reset();save(key(),snap());draw()}if(j==null)return;
-if(j==3)return modal(`<h2>İstatistik</h2><p>Oyun: ${st.games}<br>Patlatılan satır: ${st.lines}<br>En uzun kombo: ${st.combo}<br>Toplanan elmas: ${st.gems}</p><h2>Görevler</h2>${['Satır patlat','3 kombo yap','Bomba patlat'].map((n,i)=>`<p>${n}: ${q[i][1]}/${[10,1,3][i]*(q[i][0]+1)}</p>`).join('')}`);
+if(j==3)return setTimeout(addMap),modal(`<h2>İstatistik</h2><p>Oyun: ${st.games}<br>Patlatılan satır: ${st.lines}<br>En uzun kombo: ${st.combo}<br>Toplanan elmas: ${st.gems}</p><h2>Görevler</h2>${['Satır patlat','3 kombo yap','Bomba patlat'].map((n,i)=>`<p>${n}: ${q[i][1]}/${[10,1,3][i]*(q[i][0]+1)}</p>`).join('')}`);
 if(!jk[j]||(over&&j!=2))return;if(j==0){ham=!ham;say(ham?'Kırılacak küpe dokun':'')}else if(j==1){prev=snap();tray=[piece(),piece(),piece()];jk[1]--;check()}else if(prev){set(prev);prev=null;jk[2]--;over=false;msg.innerHTML='';save(key(),snap())}save('joker',jk);draw()};
 const btns=el.querySelectorAll('[data-j]');
 const frame=now=>{raf=requestAnimationFrame(frame);const dt=$('#modal').style.display=='grid'?0:Math.min(.05,(now-(last||now))/1000);last=now;

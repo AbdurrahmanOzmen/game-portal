@@ -1,16 +1,16 @@
 GAMES.balon={name:'Balon Bahçesi',icon:'🫧',sub:'Nişan al, patlat',bg:'linear-gradient(135deg,#43cea2,#185a9d)',tune:[523,587,659,784,659,587,523,440],
-how:'Parmağınla nişan al, bırakınca atış yapılır. Aynı renkten 3 balon patlar, bağlantısı kopanlar düşer. Alttaki küçük balona dokunarak sıradakiyle değiştir. 5 boş atışta tavan iner.',
+how:'Parmağınla nişan al, bırakınca atış yapılır. Aynı renkten 3 balon patlar, bağlantısı kopanlar düşer. Alttaki küçük balona dokunarak sıradakiyle değiştir. 5 boş atışta tavan iner. Gri taş balon eşleşmez, koparınca düşer. Buz balonu yanında patlatma yapınca çözülür.',
 opts:[{k:'mode',t:'Mod',c:[['bolum','Bölüm'],['sonsuz','Sonsuz']]},{k:'nisan',t:'Nişan çizgisi',c:[[90,'Uzun'],[25,'Kısa']]}],
 start(el){el.innerHTML='<canvas width="400" height="640"></canvas><div class="row"><button class="alt" id="bm"></button><button class="alt" id="rb"></button><button id="yn">Yeni oyun</button></div>';
 const c=el.querySelector('canvas'),x=c.getContext('2d'),R=Math.random,COL=['#ff4d6d','#ffd60a','#2ec4b6','#4895ef','#b5179e','#ff8c1a'],BOMB=6,RAIN=7;
 let g,par,top,now_,nxt,score,miss,shots,shot,ang,aim,state,parts,falls,texts,shake,raf,last,msg,lv=load('balonlv',1),pw=load('balonguc',[2,2]);
-const spr=[...COL,'#222','#fff'].map((col,i)=>{const s=document.createElement('canvas');s.width=s.height=40;const y=s.getContext('2d');let f=y.createRadialGradient(14,12,2,20,20,20);f.addColorStop(0,'#fff');f.addColorStop(.25,col);f.addColorStop(1,'#0008');y.beginPath();y.arc(20,20,19,0,7);y.fillStyle=col;y.fill();
+const spr=[...COL,'#222','#fff','#6b737d','#bfe9ff'].map((col,i)=>{const s=document.createElement('canvas');s.width=s.height=40;const y=s.getContext('2d');let f=y.createRadialGradient(14,12,2,20,20,20);f.addColorStop(0,'#fff');f.addColorStop(.25,col);f.addColorStop(1,'#0008');y.beginPath();y.arc(20,20,19,0,7);y.fillStyle=col;y.fill();
 if(i==RAIN){const r=y.createLinearGradient(0,0,40,40);COL.forEach((q,j)=>r.addColorStop(j/5,q));y.fillStyle=r;y.fill()}y.globalAlpha=.7;y.fillStyle=f;y.fill();y.globalAlpha=1;y.fillStyle='#fff';y.beginPath();y.ellipse(13,11,6,4,-.6,0,7);y.fill();if(i==BOMB){y.font='20px system-ui';y.fillText('💣',9,28)}return s});
 const odd=r=>(r+par)&1,cols=r=>odd(r)?9:10,pos=(r,c)=>[20+c*40+odd(r)*20,top+20+r*35];
 const nb=(r,c)=>{const o=odd(r);return[[r,c-1],[r,c+1],[r-1,c-1+o],[r-1,c+o],[r+1,c-1+o],[r+1,c+o]].filter(([a,b])=>a>=0&&b>=0&&b<cols(a))};
 const get=(r,c)=>g[r]?.[c]??null,all=()=>g.flatMap((w,r)=>w.map((v,c)=>[r,c,v])).filter(a=>a[2]!=null);
-const colors=()=>Math.min(6,3+(lv/3|0)),pick=()=>{const u=[...new Set(all().map(a=>a[2]))];return u.length?u[R()*u.length|0]:R()*colors()|0};
-const row=r=>{const n=cfg.mode=='sonsuz'?5:colors(),w=[];for(let c=0;c<cols(r);c++)w[c]=c&&R()<.4?w[c-1]:R()*n|0;return w};
+const colors=()=>Math.min(6,3+(lv/3|0)),pick=()=>{const u=[...new Set(all().map(a=>a[2]).filter(v=>v<6))];return u.length?u[R()*u.length|0]:R()*colors()|0};
+const row=r=>{const n=cfg.mode=='sonsuz'?5:colors(),w=[];for(let c=0;c<cols(r);c++)w[c]=R()<(lv>2?Math.min(.1,(lv-2)*.02):0)?8:R()<(lv>1?.08:0)?9:c&&R()<.4&&w[c-1]<6?w[c-1]:R()*n|0;return w};
 const key=()=>'devam_balon_'+cfg.mode,keep=()=>save(key(),{g,par,top,now_,nxt,score,miss,shots});
 const reset=()=>{par=0;top=50;g=[];const n=cfg.mode=='sonsuz'?5:Math.min(9,3+Math.ceil(lv/2));for(let r=0;r<n;r++)g[r]=row(r);score=miss=shots=0;now_=pick();nxt=pick();begin()};
 const begin=()=>{shot=null;parts=[];falls=[];texts=[];shake=0;state='play';msg=''};
@@ -23,12 +23,12 @@ const[r,c]=best,v=shot.v;(g[r]||=[])[c]=v;shot=null;let hit=[];
 if(v==BOMB){const[a,b]=pos(r,c);hit=all().filter(([i,j])=>{const[p,q]=pos(i,j);return Math.hypot(p-a,q-b)<90})}
 else if(v==RAIN){const s=new Map,cs=nb(r,c).map(n=>get(...n)).filter(k=>k!=null&&k<6);for(const col of new Set(cs)){g[r][c]=col;const l=group(r,c,col);if(l.length>2)l.forEach(q=>s.set(q+'',q))}g[r][c]=cs[0]??pick();hit=[...s.values()]}
 else{const l=group(r,c,v);if(l.length>2)hit=l}
-if(hit.length){hit.forEach(([i,j])=>pop(i,j));const seen=new Set,list=[];(g[0]||[]).forEach((k,j)=>{if(k!=null){seen.add('0,'+j);list.push([0,j])}});for(const[a,b]of list)for(const[i,j]of nb(a,b))if(get(i,j)!=null&&!seen.has(i+','+j)){seen.add(i+','+j);list.push([i,j])}
+if(hit.length){hit.forEach(([i,j])=>nb(i,j).forEach(([a,b])=>{if(get(a,b)==9)g[a][b]=pick()}));hit.forEach(([i,j])=>pop(i,j));const seen=new Set,list=[];(g[0]||[]).forEach((k,j)=>{if(k!=null){seen.add('0,'+j);list.push([0,j])}});for(const[a,b]of list)for(const[i,j]of nb(a,b))if(get(i,j)!=null&&!seen.has(i+','+j)){seen.add(i+','+j);list.push([i,j])}
 const fl=all().filter(([i,j])=>!seen.has(i+','+j));fl.forEach(([i,j])=>pop(i,j,1));const p=hit.length*10+fl.length*25;score+=p;floatText('+'+p,...pos(r,c));shake=Math.min(.35,(hit.length+fl.length)*.03);sfx(fl.length>3?'goal':'merge')}
 else{sfx('move');if(++miss>=5){miss=0;if(cfg.mode=='sonsuz'){par^=1;g.unshift(row(0))}else top+=35;shake=.3;sfx('kick')}}
 while(g.length&&g[g.length-1].every(k=>k==null))g.pop();
 now_=nxt;nxt=pick();record(score);
-if(!g.length){if(cfg.mode=='bolum'){const s=shots<=lv+14?3:shots<=lv+24?2:1;msg='Bölüm tamam! '+'⭐'.repeat(s);state='win';pw[lv%2]++;save('balonguc',pw);save('balonlv',++lv);sfx('goal')}else{g=[row(0),row(1),row(2)]}}
+if(!all().some(a=>a[2]!=8)){if(cfg.mode=='bolum'){const s=shots<=lv+14?3:shots<=lv+24?2:1;msg='Bölüm tamam! '+'⭐'.repeat(s);state='win';pw[lv%2]++;save('balonguc',pw);save('balonlv',++lv);sfx('goal')}else{g=[row(0),row(1),row(2)]}}
 else if(all().some(([i,j])=>pos(i,j)[1]>515)){state='lose';msg='Balonlar indi!';sfx('miss')}
 if(state=='play')keep();else save(key(),0)};
 const P=e=>{const r=c.getBoundingClientRect(),s=Math.min(r.width/400,r.height/640);return[(e.clientX-r.left-(r.width-400*s)/2)/s,(e.clientY-r.top-(r.height-640*s)/2)/s]};

@@ -1,23 +1,23 @@
 GAMES.penalti={name:'Penaltı',icon:'⚽',sub:'Şut at, kurtarış yap',bg:'linear-gradient(135deg,#11998e,#1b5e20)',tune:[330,392,440,392,523,440,392,294],
 how:'Şut: kaleye basılı tutup nişangâhı gezdir, güç imleci yeşildeyken bırak. Alttan Düz, Falso veya Aşırtma seç. Kalecilik: rakip vurunca atlayacağın noktaya hemen dokun.',
-opts:[{k:'flow',t:'Maç akışı',c:[['alt','Sırayla'],['sh','Sadece şut'],['gk','Sadece kaleci']]},{k:'lvl',t:'Zorluk',d:1,c:[[.25,'Kolay'],[.45,'Orta'],[.65,'Zor']]},
+opts:[{k:'flow',t:'Maç akışı',c:[['alt','Sırayla'],['sh','Sadece şut'],['gk','Sadece kaleci'],['kupa','Kupa turnuvası']]},{k:'lvl',t:'Zorluk',d:1,c:[[.25,'Kolay'],[.45,'Orta'],[.65,'Zor']]},
 {k:'grass',t:'Saha rengi',c:[['#238b45',''],['#14746f',''],['#8a6d2f',''],['#4a4e8c','']]},{k:'ball',t:'Top rengi',c:[['#ffffff',''],['#ffd60a',''],['#ff6b35',''],['#4cc9f0','']]}],
 start(el){el.innerHTML='<canvas width="400" height="600"></canvas><button>Yeni maç</button>';
 const c=el.querySelector('canvas'),x=c.getContext('2d'),R=Math.random;
-let me,cpu,turn,state,t,sw,shot,dive,k,msg,parts,raf,last,wind,gold,aim,ch,kind=0;
-const sum=a=>a.filter(Boolean).length,rnd=()=>({x:80+R()*240,y:170+R()*115});
+const TM=['TOROS','KAÇKAR','BOĞAZ'],RN=['Çeyrek final','Yarı final','Final'];let rd=load('pkupa',0),me,cpu,turn,state,t,sw,shot,dive,k,msg,parts,raf,last,wind,gold,aim,ch,kind=0;
+const lvq=()=>cfg.lvl+(cfg.flow=='kupa'?rd*.08:0),sum=a=>a.filter(Boolean).length,rnd=()=>({x:80+R()*240,y:170+R()*115});
 const reset=()=>{me=[];cpu=[];turn=cfg.flow=='gk'?'gk':'sh';next()};
 const next=()=>{wind=R()*2-1;gold={x:R()<.5?92:308,y:R()<.5?184:262};save('devam_penalti',[me,cpu,turn,cfg.flow]);t=0;sw=shot=dive=aim=null;parts=[];k={x:200,y:262,a:0,r:0};state=turn=='sh'?'ready':'wait';msg=turn=='sh'?'Tut ve yeşilde bırak':'Kalecisin, hazır ol';sfx('whistle')};
 const over=()=>{const f=cfg.flow,a=me.length,b=cpu.length;if(f=='sh')return a>=5;if(f=='gk')return b>=5;const p=sum(me),q=sum(cpu);return a<=5&&b<=5?p>q+5-b||q>p+5-a:a==b&&p!=q};
-const finish=()=>{save('devam_penalti',0);state='end';const f=cfg.flow,p=sum(me),q=sum(cpu);msg=f=='sh'?`${p}/5 gol`:f=='gk'?`${5-q}/5 kurtarış`:p>q?'KAZANDIN!':'Rakip kazandı';record(f=='gk'?5-q:p)};
+const finish=()=>{save('devam_penalti',0);state='end';const f=cfg.flow,p=sum(me),q=sum(cpu);msg=f=='sh'?`${p}/5 gol`:f=='gk'?`${5-q}/5 kurtarış`:p>q?'KAZANDIN!':'Rakip kazandı';if(f=='kupa'){if(p>q&&rd==2){msg='🏆 ŞAMPİYON!';save('pkupa_say',load('pkupa_say',0)+1);rd=0}else if(p>q){rd++;msg=RN[rd]+' seni bekliyor!'}else{msg='Elendin!';rd=0}save('pkupa',rd)}record(f=='gk'?5-q:p)};
 const P=e=>{const r=c.getBoundingClientRect(),s=Math.min(r.width/400,r.height/600);return{x:(e.clientX-r.left-(r.width-400*s)/2)/s,y:(e.clientY-r.top-(r.height-600*s)/2)/s,t:e.timeStamp}};
-const launch=(to,power,curve)=>{const inside=to.x>62&&to.x<338&&to.y>158;const post=Math.abs(to.y-150)<8&&to.x>48&&to.x<352||Math.abs(Math.abs(to.x-200)-145)<8&&to.y>150;shot={to,power,curve,inside,post,T:turn=='sh'?.8-power*.35:1-cfg.lvl*.6};state='fly';t=0;msg='';sfx('kick')};
+const launch=(to,power,curve)=>{const inside=to.x>62&&to.x<338&&to.y>158;const post=Math.abs(to.y-150)<8&&to.x>48&&to.x<352||Math.abs(Math.abs(to.x-200)-145)<8&&to.y>150;shot={to,power,curve,inside,post,T:turn=='sh'?.8-power*.35:1-lvq()*.6};state='fly';t=0;msg='';sfx('kick')};
 const tg=p=>({x:p.x,y:Math.max(110,Math.min(300,p.y-60))}),pow=()=>(1-Math.cos((t-ch)*3.2))/2;
 c.onpointerdown=e=>{const p=P(e);if(state=='ready'){if(p.y>540){kind=Math.min(2,p.x/133.4|0);sfx('move');return}aim=tg(p);ch=t;c.setPointerCapture(e.pointerId)}else if(turn=='gk'&&state=='fly'&&!dive)dive=p};
 c.onpointermove=e=>{if(aim&&state=='ready')aim=tg(P(e))};
 c.onpointercancel=()=>aim=null;
 c.onpointerup=()=>{if(!aim||state!='ready')return;const power=pow(),err=Math.max(0,Math.abs(power-.7)-.1)*120,chip=kind==2,to={x:aim.x+(R()-.5)*err+wind*28,y:aim.y+(R()-.5)*err*.7-(power>.93&&!chip?75:0)};
-dive=R()<cfg.lvl*(chip?.5:kind==1?.9:1.4-power*.5)?{x:to.x+(R()-.5)*50,y:to.y+(R()-.5)*40}:chip?{x:R()<.5?85:315,y:235}:rnd();launch(to,chip?.4:power,kind==1?(to.x<200?75:-75):0);shot.chip=chip;if(chip)shot.T=1.15;aim=null};
+dive=R()<lvq()*(chip?.5:kind==1?.9:1.4-power*.5)?{x:to.x+(R()-.5)*50,y:to.y+(R()-.5)*40}:chip?{x:R()<.5?85:315,y:235}:rnd();launch(to,chip?.4:power,kind==1?(to.x<200?75:-75):0);shot.chip=chip;if(chip)shot.T=1.15;aim=null};
 const result=()=>{const{to,power,inside,post}=shot,saved=inside&&!post&&dive&&Math.hypot(dive.x-to.x,dive.y-to.y)<(turn=='sh'?32+(1-power)*24:55),goal=inside&&!post&&!saved;
 shot.goal=goal;(turn=='sh'?me:cpu).push(goal);state='after';t=0;msg=post?'DİREK!':saved?'KURTARIŞ!':goal?'GOOOL!':'AUT!';if(turn=='sh'&&goal&&Math.hypot(to.x-gold.x,to.y-gold.y)<30){msg='TAM 90’DAN! ⭐';save('pyildiz',load('pyildiz',0)+1)}
 const good=turn=='sh'?goal:!goal;sfx(good?'goal':'miss');if(good)for(let i=0;i<90;i++)parts.push({x:200,y:220,u:(R()-.5)*420,v:-R()*330,h:R()*360})};
@@ -37,7 +37,7 @@ const frame=now=>{const dt=$('#modal').style.display=='grid'?0:Math.min(.05,(now
 if(state=='wait'&&t>1.4){state='run';t=0;msg=''}
 if(state=='run'&&t>.8){const to=rnd();if(R()<.12)to.y=120;launch(to,.6,(R()-.5)*90)}
 if(state=='fly'&&t>=shot.T)result();
-if(state=='after'&&t>2){if(over())finish();else{if(cfg.flow=='alt')turn=turn=='sh'?'gk':'sh';next()}}
+if(state=='after'&&t>2){if(over())finish();else{if(cfg.flow=='alt'||cfg.flow=='kupa')turn=turn=='sh'?'gk':'sh';next()}}
 x.drawImage(bg,0,0);x.fillStyle=cfg.grass;x.fillRect(0,290,400,310);x.fillStyle='#ffffff12';for(let i=0;i<5;i++)x.fillRect(0,300+i*i*9+i*30,400,15+i*7);
 line([[0,300],[400,300]],'#fffc',3);line([[55,300],[25,360],[375,360],[345,300]],'#fffa',3);dot(200,505,5,'#fff');
 const hit=shot&&state=='after'&&shot.goal?shot.to:null,w=(a,b)=>{if(!hit)return[a,b];const q=Math.exp(-((a-hit.x)**2+(b-hit.y)**2)/1800)*Math.max(0,1-t);return[a+(a-hit.x)*q*.3,b-q*18]};
@@ -59,8 +59,8 @@ if(turn=='sh'&&state=='ready'){if(aim){x.strokeStyle='#fff';x.lineWidth=3;x.begi
 if(dive&&turn=='gk'&&state=='fly'){x.strokeStyle='#ffd60a';x.lineWidth=3;x.beginPath();x.arc(dive.x,dive.y,13,0,7);x.stroke()}
 parts.forEach(p=>{p.v+=500*dt;p.x+=p.u*dt;p.y+=p.v*dt;x.fillStyle=`hsl(${p.h} 90% 60%)`;x.fillRect(p.x,p.y,6,9)});
 x.fillStyle='#000a';x.beginPath();x.roundRect(10,8,380,62,14);x.fill();x.textAlign='left';x.font='800 16px system-ui';
-[['SEN',me,32],['RAKİP',cpu,56]].forEach(([n,a,y])=>{x.fillStyle='#fff';x.fillText(n,24,y+1);x.fillText(sum(a),345,y+1);const s=Math.max(0,a.length-5);for(let i=0;i<5;i++)dot(110+i*44,y-5,8,a[i+s]==null?'#fff3':a[i+s]?'#4ef0b0':'#ef476f')});
-x.textAlign='center';x.font='900 30px system-ui';x.lineWidth=6;x.strokeStyle='#000a';x.strokeText(msg,200,398);x.fillStyle='#fff';x.fillText(msg,200,398);
+[['SEN',me,32],[cfg.flow=='kupa'?TM[rd]:'RAKİP',cpu,56]].forEach(([n,a,y])=>{x.fillStyle='#fff';x.fillText(n,24,y+1);x.fillText(sum(a),345,y+1);const s=Math.max(0,a.length-5);for(let i=0;i<5;i++)dot(110+i*44,y-5,8,a[i+s]==null?'#fff3':a[i+s]?'#4ef0b0':'#ef476f')});
+x.textAlign='center';if(cfg.flow=='kupa'){x.fillStyle='#ffd60a';x.fillText(`${RN[rd]} · Kupa ${load('pkupa_say',0)}`,200,118)}x.font='900 30px system-ui';x.lineWidth=6;x.strokeStyle='#000a';x.strokeText(msg,200,398);x.fillStyle='#fff';x.fillText(msg,200,398);
 $('#score').textContent=turn=='sh'?'Şut sende':'Kaledesin';raf=requestAnimationFrame(frame)};
 el.querySelector('button').onclick=reset;GAMES.penalti.onOpt=k=>{if(k=='flow')reset()};const z=load('devam_penalti');if(z&&z[3]==cfg.flow){[me,cpu,turn]=z;next()}else reset();raf=requestAnimationFrame(frame);
 return()=>cancelAnimationFrame(raf)}};
