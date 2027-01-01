@@ -1,8 +1,8 @@
 GAMES.penalti={name:'Penaltı',icon:'⚽',sub:'Şut at, kurtarış yap',bg:'linear-gradient(135deg,#11998e,#1b5e20)',tune:[330,392,440,392,523,440,392,294],
 how:'Şut: kaleye basılı tutup nişangâhı gezdir, güç imleci yeşildeyken bırak. Alttan Düz, Falso veya Aşırtma seç. Kalecilik: rakip vurunca atlayacağın noktaya hemen dokun.',
-opts:[{k:'flow',t:'Maç akışı',c:[['alt','Sırayla'],['sh','Sadece şut'],['gk','Sadece kaleci'],['kupa','Kupa turnuvası'],['lig','Lig (sezon)']]},{k:'team',t:'Lig takımın',c:[[0,'Boğaz'],[1,'Toros'],[2,'Kaçkar'],[3,'Ege'],[4,'Fırat'],[5,'Peri']]},{k:'lvl',t:'Zorluk',d:1,c:[[.25,'Kolay'],[.45,'Orta'],[.65,'Zor']]},
+opts:[{k:'lvl',t:'Zorluk',d:1,c:[[.25,'Kolay'],[.45,'Orta'],[.65,'Zor']]},
 {k:'grass',t:'Saha rengi',c:[['#238b45',''],['#14746f',''],['#8a6d2f',''],['#4a4e8c','']]},{k:'ball',t:'Top rengi',c:[['#ffffff',''],['#ffd60a',''],['#ff6b35',''],['#4cc9f0','']]}],
-start(el){el.innerHTML='<canvas width="400" height="600"></canvas><button>Yeni maç</button>';
+start(el){el.innerHTML='<div class="col" id="pm"></div><canvas width="400" height="600"></canvas><button class="alt">☰ Mod seç</button>';
 const c=el.querySelector('canvas'),x=c.getContext('2d'),R=Math.random;
 const LG=['BOĞAZ','TOROS','KAÇKAR','EGE','FIRAT','PERİ'],LC=['#1d4e89','#c1121f','#2e7d32','#00a6a6','#7b2cbf','#e07a00'];let lg=load('plig',{r:0,p:[0,0,0,0,0,0]}),riv,tab;const rv=()=>[0,1,2,3,4,5].filter(i=>i!=cfg.team)[lg.r%5];
 const TM=['TOROS','KAÇKAR','BOĞAZ'],RN=['Çeyrek final','Yarı final','Final'];let rd=load('pkupa',0),me,cpu,turn,state,t,sw,shot,dive,k,msg,parts,raf,last,wind,gold,aim,ch,kind=0;
@@ -14,7 +14,7 @@ const finish=()=>{save('devam_penalti',0);state='end';const f=cfg.flow,p=sum(me)
 const P=e=>{const r=c.getBoundingClientRect(),s=Math.min(r.width/400,r.height/600);return{x:(e.clientX-r.left-(r.width-400*s)/2)/s,y:(e.clientY-r.top-(r.height-600*s)/2)/s,t:e.timeStamp}};
 const launch=(to,power,curve)=>{const inside=to.x>62&&to.x<338&&to.y>158;const post=Math.abs(to.y-150)<8&&to.x>48&&to.x<352||Math.abs(Math.abs(to.x-200)-145)<8&&to.y>150;shot={to,power,curve,inside,post,T:turn=='sh'?.8-power*.35:1-lvq()*.6};state='fly';t=0;msg='';sfx('kick')};
 const tg=p=>({x:p.x,y:Math.max(110,Math.min(300,p.y-60))}),pow=()=>(1-Math.cos((t-ch)*3.2))/2;
-c.onpointerdown=e=>{const p=P(e);if(state=='ready'){if(p.y>540){kind=Math.min(2,p.x/133.4|0);sfx('move');return}aim=tg(p);ch=t;c.setPointerCapture(e.pointerId)}else if(turn=='gk'&&state=='fly'&&!dive)dive=p};
+c.onpointerdown=e=>{if(state=='end')return reset();const p=P(e);if(state=='ready'){if(p.y>540){kind=Math.min(2,p.x/133.4|0);sfx('move');return}aim=tg(p);ch=t;c.setPointerCapture(e.pointerId)}else if(turn=='gk'&&state=='fly'&&!dive)dive=p};
 c.onpointermove=e=>{if(aim&&state=='ready')aim=tg(P(e))};
 c.onpointercancel=()=>aim=null;
 c.onpointerup=()=>{if(!aim||state!='ready')return;const power=pow(),err=Math.max(0,Math.abs(power-.7)-.1)*120,chip=kind==2,to={x:aim.x+(R()-.5)*err+wind*28,y:aim.y+(R()-.5)*err*.7-(power>.93&&!chip?75:0)};
@@ -34,7 +34,7 @@ const bg=document.createElement('canvas');bg.width=400;bg.height=290;{const y=bg
 y.fillStyle='#18223f';y.fillRect(0,80,400,175);for(let r=0;r<17;r++)for(let i=0;i<58;i++){y.fillStyle=`hsl(${R()*360} 55% ${35+R()*30}%)`;y.beginPath();y.arc(i*7+(r%2)*3,88+r*10,2.6,0,7);y.fill()}
 for(const a of[50,350]){const l=y.createRadialGradient(a,45,2,a,45,75);l.addColorStop(0,'#fff');l.addColorStop(.15,'#fffa');l.addColorStop(1,'#fff0');y.fillStyle=l;y.fillRect(a-75,0,150,120)}
 y.fillStyle='#e63946';y.fillRect(0,255,400,35);y.fillStyle='#fff';y.font='900 17px system-ui';y.textAlign='center';y.fillText('OYUN MEYDANI    ★    OYUN MEYDANI',200,279)}
-const frame=now=>{const dt=$('#modal').style.display=='grid'?0:Math.min(.05,(now-(last||now))/1000);last=now;t+=dt;
+const frame=now=>{if(state=='menu'){raf=requestAnimationFrame(frame);return}const dt=$('#modal').style.display=='grid'?0:Math.min(.05,(now-(last||now))/1000);last=now;t+=dt;
 if(state=='wait'&&t>1.4){state='run';t=0;msg=''}
 if(state=='run'&&t>.8){const to=rnd();if(R()<.12)to.y=120;launch(to,.6,(R()-.5)*90)}
 if(state=='fly'&&t>=shot.T)result();
@@ -61,7 +61,11 @@ if(dive&&turn=='gk'&&state=='fly'){x.strokeStyle='#ffd60a';x.lineWidth=3;x.begin
 parts.forEach(p=>{p.v+=500*dt;p.x+=p.u*dt;p.y+=p.v*dt;x.fillStyle=`hsl(${p.h} 90% 60%)`;x.fillRect(p.x,p.y,6,9)});
 x.fillStyle='#000a';x.beginPath();x.roundRect(10,8,380,62,14);x.fill();x.textAlign='left';x.font='800 16px system-ui';
 [[cfg.flow=='lig'?LG[cfg.team]:'SEN',me,32],[cfg.flow=='lig'?LG[riv]:cfg.flow=='kupa'?TM[rd]:'RAKİP',cpu,56]].forEach(([n,a,y])=>{x.fillStyle='#fff';x.fillText(n,24,y+1);x.fillText(sum(a),345,y+1);const s=Math.max(0,a.length-5);for(let i=0;i<5;i++)dot(110+i*44,y-5,8,a[i+s]==null?'#fff3':a[i+s]?'#4ef0b0':'#ef476f')});
-x.textAlign='center';if(cfg.flow=='kupa'){x.fillStyle='#ffd60a';x.fillText(`${RN[rd]} · Kupa ${load('pkupa_say',0)}`,200,118)}x.font='900 30px system-ui';x.lineWidth=6;x.strokeStyle='#000a';x.strokeText(msg,200,398);x.fillStyle='#fff';x.fillText(msg,200,398);if(state=='end'&&tab&&cfg.flow=='lig'){x.fillStyle='#000c';x.fillRect(90,414,220,132);x.font='800 15px system-ui';tab.forEach(([n,v,my],i)=>{x.fillStyle=my?'#ffd60a':'#fff';x.fillText(`${i+1}. ${n}   ${v}`,200,434+i*20)})}
+x.textAlign='center';if(cfg.flow=='kupa'){x.fillStyle='#ffd60a';x.fillText(`${RN[rd]} · Kupa ${load('pkupa_say',0)}`,200,118)}x.font='900 30px system-ui';x.lineWidth=6;x.strokeStyle='#000a';x.strokeText(msg,200,398);x.fillStyle='#fff';x.fillText(msg,200,398);if(state=='end'){x.font='800 16px system-ui';x.fillText('Yeni maç için dokun',200,575)}if(state=='end'&&tab&&cfg.flow=='lig'){x.fillStyle='#000c';x.fillRect(90,414,220,132);x.font='800 15px system-ui';tab.forEach(([n,v,my],i)=>{x.fillStyle=my?'#ffd60a':'#fff';x.fillText(`${i+1}. ${n}   ${v}`,200,434+i*20)})}
 $('#score').textContent=turn=='sh'?'Şut sende':'Kaledesin';raf=requestAnimationFrame(frame)};
-el.querySelector('button').onclick=reset;GAMES.penalti.onOpt=k=>{if(k=='flow'||k=='team')reset()};const z=load('devam_penalti');if(z&&z[3]==cfg.flow){[me,cpu,turn]=z;next()}else reset();raf=requestAnimationFrame(frame);
+const pm=$('#pm'),bk=el.querySelector('button'),show=g_=>{pm.style.display=g_?'none':'';c.style.display=bk.style.display=g_?'':'none'};
+const MD=[['alt','⚽','Hızlı Maç','5 şut, 5 kurtarış'],['lig','🏆','Lig','5 maçlık sezon'],['kupa','🥇','Kupa','3 turlu eleme'],['sh','🎯','Şut Antrenmanı','Sadece vur'],['gk','🧤','Kaleci Antrenmanı','Sadece kurtar']];
+const menu=()=>{state='menu';cfg.team??=0;show(0);$('#score').textContent='Mod seç';pm.innerHTML=MD.map(([f,i,n,d])=>`<button class="tile" data-f="${f}" style="background:linear-gradient(135deg,#11998e,#14532d);padding:12px"><i>${i}</i><span>${n}<small>${d}</small></span></button>`).join('')+`<p class="sec">Lig takımın</p><div class="chips" style="grid-template-columns:repeat(3,1fr)">${LG.map((n,i)=>`<button data-t="${i}" style="background:${LC[i]};color:#fff;${cfg.team==i?'outline:4px solid #ffd60a':''}">${n}</button>`).join('')}</div>`};
+pm.onclick=e=>{const b=e.target.closest('button');if(!b)return;const{f,t:tk}=b.dataset;if(tk!=null){cfg.team=+tk;save('ses_penalti',cfg);return menu()}cfg.flow=f;save('ses_penalti',cfg);show(1);const z=load('devam_penalti');if(z&&z[3]==f){tab=null;riv=rv();[me,cpu,turn]=z;next()}else reset()};
+bk.onclick=menu;GAMES.penalti.onOpt=()=>{};menu();raf=requestAnimationFrame(frame);
 return()=>cancelAnimationFrame(raf)}};
