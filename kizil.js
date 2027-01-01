@@ -25,7 +25,7 @@ if(soft&&on){b.done=1;b.y=h;boom(b.x,b.y+34,14,'#ddd');sfx('merge')}else{boom(b.
 if(S=='land'&&B.every(b=>b.done))end(1,m==4?'KULE YAKALADI!':'İniş başarılı!')}};
 const box=(a,b,w,h,col,r=6)=>{x.fillStyle=col;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()},dot=(a,b,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,7);x.fill()};
 const txt=(s,a,b,z=15,col='#fff')=>{x.font=`800 ${z}px system-ui`;x.textAlign='center';x.fillStyle=col;x.fillText(s,a,b)};
-const key=(k,s,a,b,w,h,col)=>{box(a,b,w,h,col,16);txt(s,a+w/2,b+h/2+7,18);btn.push([k,a,b,w,h])};
+const key=(k,s,a,b,w,h,col)=>{box(a,b,w,h,col,16);x.font='800 18px system-ui';x.textAlign='center';x.fillStyle='#fff';x.fillText(s,a+w/2,b+h/2+6,w-10);btn.push([k,a,b,w,h])};
 const poly=(q,col)=>{x.fillStyle=col;x.beginPath();q.forEach((v,i)=>x[i?'lineTo':'moveTo'](v[0],v[1]));x.closePath();x.fill()},ln=(a,b,c,d,col,w)=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()};
 const metal=(w,a,b,c)=>{const g=x.createLinearGradient(-w/2,0,w/2,0);g.addColorStop(0,a);g.addColorStop(.35,b);g.addColorStop(1,c);return g};
 const nose=(w,base,tip,col)=>{x.fillStyle=col;x.beginPath();x.moveTo(-w,base);x.bezierCurveTo(-w,(base+tip)/2,-w*.4,tip+4,0,tip);x.bezierCurveTo(w*.4,tip+4,w,(base+tip)/2,w,base);x.fill()};
